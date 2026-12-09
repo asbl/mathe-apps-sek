@@ -27,6 +27,7 @@
       LA.speech.enabled = !!s.speech;
       LA.speech.init();
       LA.scorm.init();
+      LA.ext.start(shell);                                                       // Erweiterungen aus einem App-Paket (core/ext.js)
 
       document.title = (preset && preset.titel) || m.title;
       const root = document.getElementById('app');
@@ -362,7 +363,7 @@
       shell.round = new LA.engine.Round({
         appId: shell.manifest.id, modeId, mode, level, lp: shell.lp, size: p.runde || meta.size /* feste Rundenlänge einer Übungsform */ || LA.profiles.roundSize(shell.lp), rng: LA.rng.mulberry32(seed),
         competence: ((shell.manifest.competences || []).find(c => (c.modes || []).includes(modeId)) || {}).id,
-        onLog: entry => { LA.log.add(s.pdata, entry); shell.save(); LA.scorm.interaction(entry); }
+        onLog: entry => { LA.log.add(s.pdata, entry); shell.save(); LA.scorm.interaction(entry); LA.ext.task(entry, shell); }
       });
       shell.round.seed = seed;
 
@@ -575,6 +576,7 @@
       LA.embed.post(sum);
       LA.scorm.roundDone(sum, s.pdata, r.lp, shell.manifest);
       LA.lv.score(sum.pct);
+      LA.ext.round(sum, shell);
 
       const stars = h('div', { class: 'stars', role: 'img', 'aria-label': t('result.stars', { n: sum.stars }) });
       stars.innerHTML = [0, 1, 2].map(i => '<span class="star ' + (i < sum.stars ? 'is-on' : '') + '">' + LA.icon(i < sum.stars ? 'star' : 'star-empty') + '</span>').join('');
@@ -593,13 +595,16 @@
         advice.append(h('p', { text: t('result.down') }),
           h('button', { type: 'button', class: 'btn btn-primary', text: t('result.down.yes'), onclick: () => shell.startRound(r.modeId, adv.down) }));
       }
+      const ext = LA.ext.resultActions({ shell, summary: sum, round: r, locked: !!locked });      // Knöpfe aus Erweiterungen (core/ext.js)
       const buttons = h('div', { class: 'result-actions' },
-        LA.symLabel(h('button', { type: 'button', class: 'btn ' + (advice.childNodes.length ? '' : 'btn-primary'), onclick: () => shell.startRound(r.modeId, r.level) }), t('result.again'), 'again'),
-        locked ? null : LA.symLabel(h('button', { type: 'button', class: 'btn', onclick: () => shell.showHome() }), t('result.other'), 'home'));
+        LA.symLabel(h('button', { type: 'button', class: 'btn ' + (advice.childNodes.length || ext.primary ? '' : 'btn-primary'), onclick: () => shell.startRound(r.modeId, r.level) }), t('result.again'), 'again'),
+        locked ? null : LA.symLabel(h('button', { type: 'button', class: 'btn', onclick: () => shell.showHome() }), t('result.other'), 'home'),
+        ...ext.buttons);
       const node = h('section', { class: 'screen result' },
         h('div', { class: 'result-card' }, h('h2', { text: t('result.title') }), stars, h('p', { class: 'result-count', text: count }), advice.childNodes.length ? advice : null, buttons),
         coach.el);
-      shell.setScreen('result', node, locked && shell.fixedProfile ? {} : { back: () => shell.showHome() });
+      const back = ext.back || (locked && shell.fixedProfile ? null : () => shell.showHome());
+      shell.setScreen('result', node, back ? { back } : {});
       coach.say(text, { state: sum.stars >= 2 ? 'ok' : 'neutral', kind: 'info', speak: shell.autoSpeak() });
       if (sum.stars >= 2) LA.feedback.tone();
     },

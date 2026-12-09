@@ -4,7 +4,7 @@ const assert = require('assert');
 const path = require('path');
 const core = f => require(path.join(__dirname, '..', 'core', f));
 globalThis.LA_DATA = { manifest: {}, texts: require('../core/texts.json'), assets: { mascots: {}, icons: {} }, build: {} };
-['base.js', 'rng.js', 'speech.js', 'storage.js', 'profiles.js', 'log.js', 'engine.js', 'embed.js', 'preset.js', 'scorm.js', 'hefte.js'].forEach(core);
+['base.js', 'rng.js', 'speech.js', 'storage.js', 'profiles.js', 'log.js', 'engine.js', 'embed.js', 'ext.js', 'preset.js', 'scorm.js', 'hefte.js'].forEach(core);
 const LA = globalThis.LA;
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log('  ✔ ' + name); };
@@ -365,6 +365,20 @@ test('Q9 Taschenrechner: Rechnen und Anzeige', () => {
   assert.deepStrictEqual([C.compute(4805, '+', 195), C.compute(10, '−', 25), C.compute(999, '·', 1001), C.compute(7, ':', 2), C.compute(1, ':', 3), C.compute(5, ':', 0), C.compute(999999, '·', 99999)],
     [5000, -15, 999999, 3.5, 0.3333, null, null]);
   assert.deepStrictEqual([C.show(45000), C.show(3.5), C.show(null), C.show(-15)], ['45\u202F000', '3,5', 'Fehler', '−15']);
+});
+
+test('ext: Haken, Ergebnisknöpfe zusammengeführt, Fehler hält nicht an', () => {
+  const calls = [], err = console.error;
+  console.error = () => calls.push('fehler');
+  try {
+    LA.ext.register({ name: 'a', start: () => calls.push('start'), task: e => calls.push('task:' + e.ok), resultActions: () => ({ buttons: ['x'], back: () => 'zurück' }) });
+    LA.ext.register({ name: 'b', round: () => { throw new Error('kaputt'); }, resultActions: c => c.locked ? { buttons: ['y', null], primary: true } : null });
+    LA.ext.start({}); LA.ext.task({ ok: true }, {}); LA.ext.round({}, {});
+    assert.deepStrictEqual(calls, ['start', 'task:true', 'fehler']);
+    const r = LA.ext.resultActions({ locked: true });
+    assert.deepStrictEqual([r.buttons, r.primary, r.back()], [['x', 'y'], true, 'zurück']);
+    assert.deepStrictEqual(LA.ext.resultActions({ locked: false }).primary, false);
+  } finally { console.error = err; }
 });
 
 console.log(n + ' Tests bestanden (Kern).');

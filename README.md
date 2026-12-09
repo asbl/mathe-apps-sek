@@ -122,6 +122,9 @@ node tests/e2e_regal.js [--webkit]   # Kinderansicht, Zugang, Tabelle, Heftsuche
 - Das Vorschaubild zeigt die erste Übungsform; im Manifest lässt es sich festlegen: `"vorschau": {"modus": "…", "stufe": 2, "seed": 3}`.
 - Per Doppelklick geöffnet (`file://`) öffnet der Browser die HTML-Datei, statt sie herunterzuladen; über eine Web-Adresse lädt er sie herunter.
 
+### Erweiterungen (`core/ext.js`)
+Eine Erweiterung ergänzt den Ablauf, ohne den Kern zu ändern: `LA.ext.register({ name, start(shell), task(entry, shell), round(summary, shell), resultActions(ctx) })`, alle Haken optional. `resultActions` liefert `{ buttons, primary, back }` für die Ergebnisseite (zusätzliche Knöpfe nach „Noch eine Runde“, Ziel des Zurück-Pfeils). Erweiterungen kommen aus einem App-Paket (siehe „App-Pakete“); ohne sie ändert sich nichts. Ein Fehler in einer Erweiterung wird nur protokolliert.
+
 ### LearningView (Embed API)
 `core/learningview.js` (Protokoll, Speicherstand, Regeln der Einstellungen) und `core/lvui.js` (Ansichten) binden jede App an die [Embed API von LearningView](https://learningview.org/embed-api.php) an. Aktiv nur, wenn LearningView vor dem ersten Skript `window.learningView` setzt und die App eingebettet läuft; sonst ändert sich nichts. Nachrichten gehen nur an `https://learningview.org`, Antworten zählen nur von `window.parent` mit dieser Origin.
 - **student:** Stand laden (`getAnswerData`, bis 8 s), dann üben mit einem festen Kind ohne Profilwahl (Lernweg wählt das Kind beim ersten Start, wenn die Aufgabe keinen festlegt). Speichern nach jeder Änderung gebündelt und nacheinander (`saveAnswerData`, auf `"SAVED"` warten), Format `{version:1, app, lp, pdata}`, über 1 MB wird das Protokoll gekürzt (Zähler bleiben). Nach jeder Runde `result.score.scaled` = Anteil ohne Hilfe richtig. Kein localStorage (Arbeitsspeicher, `LA.storage.init(id, false)`), kein Zahnrad, kein QR-Code, keine Links zu anderen Apps.
