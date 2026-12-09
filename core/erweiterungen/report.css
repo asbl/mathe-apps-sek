@@ -1,0 +1,3 @@
+/* Erweiterung report.js: Knopf „Nächste Übung“ mit dem Titel der nächsten Übung darunter. */
+.btn-next{ display:inline-flex; flex-direction:column; align-items:center; gap:.05rem; }
+.btn-next .next-title{ font-weight:400; font-size:.85rem; opacity:.9; max-width:18rem; }

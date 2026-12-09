@@ -1,0 +1,11 @@
+/* plot.css – Koordinatensystem mit Funktionsgraphen */
+.pl-svg{ width:min(30rem, 100%); max-height:50vh; height:auto; background:#fff; border-radius:.6rem; }
+@media (orientation: portrait){ .pl-svg{ max-height:25vh; } }
+.pl-grid line{ stroke:#e3e6ea; stroke-width:.8; }
+.pl-axes line{ stroke:#2f3437; stroke-width:1.3; }
+.pl-arrow{ fill:#2f3437; }
+.pl-ticks text{ font-size:9px; fill:#55595e; text-anchor:middle; }
+.pl-ticks text.pl-ty{ text-anchor:end; }
+.pl-graph{ fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.pl-help{ stroke-width:1.6; }
+.pl-fnlabel{ font-size:13px; font-weight:700; paint-order:stroke; stroke:#fff; stroke-width:3px; }

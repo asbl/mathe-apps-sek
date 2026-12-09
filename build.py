@@ -119,6 +119,12 @@ def app_dir(app: str) -> Path:
     raise SystemExit(f"App nicht gefunden: {app} (gesucht in {', '.join(rel(b) for b in APP_DIRS)})")
 
 
+def ext_files(suffix: str) -> list[Path]:
+    """Eingebaute Erweiterungen dieser Engine: core/erweiterungen/<name>.js, .css, .texts.json (in jede App, sortiert)."""
+    d = CORE / "erweiterungen"
+    return sorted(p for p in d.iterdir() if p.name.endswith(suffix) and not (suffix == ".js" and p.name.endswith(".texts.json"))) if d.is_dir() else []
+
+
 def check_manifest(app: str, m: dict) -> None:
     need = ["id", "file", "title", "klassen", "leitidee", "components", "modes", "levels", "settings", "errorCodes", "competences"]
     missing = [k for k in need if k not in m]
@@ -136,6 +142,8 @@ def build_html(app: str, scorm: bool) -> tuple[dict, str]:
     manifest = json.loads(read(adir / "manifest.json"))
     check_manifest(app, manifest)
     texts = json.loads(read(CORE / "texts.json"))
+    for f in ext_files(".texts.json"):                  # Texte der eingebauten Erweiterungen (core/erweiterungen/)
+        texts.update(json.loads(read(f)))
     app_texts = json.loads(read(adir / "texts.json"))
     clash = sorted(k for k in app_texts if k in texts)
     if clash:
@@ -195,12 +203,16 @@ def build_html(app: str, scorm: bool) -> tuple[dict, str]:
         if not cpath.exists():
             raise SystemExit(f"{app}: Komponente {comp} fehlt ({rel(cpath)})")
         core_js += "\n" + module(cpath)
+    for f in ext_files(".js"):                           # eingebaute Erweiterungen (core/ext.js), vor dem App-Code
+        core_js += "\n" + module(f)
 
     css = read(CORE / "core.css")
     for comp in manifest.get("components", []):          # Gestaltung der Komponenten (falls vorhanden)
         ccss = CORE / "components" / f"{comp}.css"
         if ccss.exists():
             css += f"\n/* ===== core/components/{comp}.css ===== */\n" + read(ccss)
+    for f in ext_files(".css"):
+        css += f"\n/* ===== {rel(f)} ===== */\n" + read(f)
     if (adir / "app.css").exists():
         css += f"\n/* ===== {rel(adir / 'app.css')} ===== */\n" + read(adir / "app.css")
 

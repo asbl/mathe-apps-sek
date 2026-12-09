@@ -15,10 +15,16 @@ TARGET, LIMIT = 400 * 1024, 800 * 1024
 ALLOWED = re.compile(r"https?://(" + _WEB + r"www\.w3\.org/|www\.imsproject\.org/xsd/|www\.adlnet\.org/xsd/|www\.imsglobal\.org/xsd/|bingenberger\.github\.io/mathe_lernapps/|symbole\.urff\.app|learningview\.org(?![/\w.])|creativecommons\.org/licenses/by/4\.0/)")
 FORBIDDEN = [r"https?://", r"\bfetch\s*\(", r"XMLHttpRequest", r"\bWebSocket\b", r"\bEventSource\b", r"sendBeacon", r"\bimport\s*\(", r"<link\b", r"<script[^>]+\bsrc=", r"@import", r"url\(\s*(?!['\"]?data:)"]
 fails = 0
+# Einziger erlaubter Netzzugriff: die eingebaute Erweiterung report.js (Meldung an material.it-teaching.de, nur mit
+# Schülercode, https und außerhalb von SCORM aktiv; siehe docs/report-online-material.md). Ihr Abschnitt wird vor der
+# Prüfung entfernt – bis zur nächsten Abschnittsmarke.
+NETZ_ABSCHNITTE = [re.compile(r"/\* ===== core/erweiterungen/report\.js ===== \*/\n.*?(?=/\* ===== |\Z)", re.S)]
 
 
 def check(name: str, text: str) -> None:
     global fails
+    for sec in NETZ_ABSCHNITTE:
+        text = sec.sub("", text)
     for pat in FORBIDDEN:
         if name == "baukasten.html" and pat == r"\bfetch\s*\(":      # Kursbaukasten: holt die App-Dateien von derselben Adresse (relativ)
             bad = [m for m in re.finditer(r"\bfetch\s*\(([^,)]*)", text) if m.group(1).strip() != "app.file"]

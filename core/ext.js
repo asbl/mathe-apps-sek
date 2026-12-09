@@ -1,7 +1,7 @@
 /* ext.js – Erweiterungen: Ergänzungen am Ablauf, ohne den Kern zu ändern (z. B. Meldung an einen eigenen
    Server, zusätzliche Knöpfe auf der Ergebnisseite). Eine Erweiterung ist ein Objekt mit optionalen Haken
-   und meldet sich mit LA.ext.register({...}) an. Sie kommt aus einem App-Paket (build.py --paket, Eintrag
-   „module“ in paket.json) und steht in der fertigen Datei nach den Kernmodulen und vor dem App-Code.
+   und meldet sich mit LA.ext.register({...}) an. Eingebaute Erweiterungen liegen in core/erweiterungen/ (je
+   <name>.js, optional .css und .texts.json) und stehen in der fertigen Datei nach den Kernmodulen vor dem App-Code.
 
      name                          Name für Fehlermeldungen
      start(shell)                  nach dem Laden von Einstellungen und SCORM, vor dem ersten Bildschirm

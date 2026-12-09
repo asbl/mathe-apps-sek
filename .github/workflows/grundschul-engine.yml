@@ -1,0 +1,40 @@
+# Holt wöchentlich die Grundschul-Engine (= Original ohne Apps) und öffnet einen PR mit dem Merge.
+name: Grundschul-Engine abgleichen
+
+on:
+  schedule:
+    - cron: "47 6 * * 1"      # nach dem Abgleich der Grundschul-Engine mit dem Original
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  mergen:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Grundschul-Engine mergen
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add grundschul-engine https://github.com/asbl/mathe-apps-grundschul-engine.git
+          git fetch -q grundschul-engine main
+          if git merge-base --is-ancestor grundschul-engine/main HEAD; then echo "neu=nein" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git switch -c grundschul-engine-abgleich
+          if git merge --no-ff --no-edit grundschul-engine/main; then echo "konflikt=nein" >> "$GITHUB_OUTPUT"
+          else git add -A && git commit -qm "Grundschul-Engine übernommen – KONFLIKTE von Hand lösen"; echo "konflikt=ja" >> "$GITHUB_OUTPUT"; fi
+          echo "neu=ja" >> "$GITHUB_OUTPUT"
+      - name: PR öffnen
+        if: steps.merge.outputs.neu == 'ja'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git push -f origin grundschul-engine-abgleich
+          gh pr view grundschul-engine-abgleich >/dev/null 2>&1 || gh pr create --base main --head grundschul-engine-abgleich \
+            --title "Grundschul-Engine übernehmen$([ '${{ steps.merge.outputs.konflikt }}' = ja ] && echo ' (Konflikte!)')" \
+            --body "Automatischer Abgleich mit asbl/mathe-apps-grundschul-engine. Vor dem Mergen die Tests laufen lassen (Actions → Tests → Run workflow auf diesem Zweig)."

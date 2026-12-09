@@ -12,6 +12,7 @@ adir=$(node -e "process.stdout.write(require('./tests/appdirs.js').appDir(proces
 python3 build.py "$app" --scorm
 node tests/core.test.js | tail -1
 node tests/learningview.test.js | tail -1
+node tests/report.test.js | tail -1
 node "$adir/tasks.test.js" | tail -1
 python3 tests/check_dist.py
 e2e="tests/e2e_$app.js"; [ -f "$e2e" ] || e2e="$(dirname "$(dirname "$adir")")/tests/e2e_$app.js"      # App-Sammlung: tests/ neben apps/
