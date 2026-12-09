@@ -33,6 +33,7 @@
       active = s;
       for (const x of slots) x.classList.toggle('is-active', x === s);
       np.text = s.textContent; np.stale = !!s.textContent; np.render();
+      try { s.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ältere Browser */ }      // Handy: die aktive Lücke bleibt im Bild
     };
     for (let r = 0; r < rowsN; r++) {
       const row = h('div', { class: 'slot-row' }), tpl = (templates && templates[r]) || ['_', '+', '_', '=', '_'];

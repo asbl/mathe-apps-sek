@@ -56,7 +56,7 @@
     get noread() { return shell.session ? !!shell.session.noread : !!shell.params.nichtleser; },
     get klasse() { return shell.session ? shell.session.klasse : shell.params.klasse; },
     /** Aufgaben und Hilfen automatisch vorlesen: Nichtleser immer, F-Profil nach Einstellung. */
-    autoSpeak() { return shell.noread || (shell.lp === 'F' && LA.profiles.settings.autoSpeakF) || shell.levelSpeaks(); },
+    autoSpeak() { if (shell.params.leise && !shell.noread) return false; return shell.noread || (shell.lp === 'F' && LA.profiles.settings.autoSpeakF) || shell.levelSpeaks(); },
     /** Stufe mit „vorlesen: true“ im Manifest (Stufen für Nichtleser, z. B. W-A4): Aufträge und Hilfen immer vorlesen */
     levelSpeaks() { const r = shell.round, l = r && (LA.data.manifest.levels || []).find(x => x.id === r.level); return !!(l && l.vorlesen); },
     makeSession(p) {
@@ -382,7 +382,7 @@
       shell.currentText = () => shell.promptEl.textContent;
 
       const key = modeId + ':' + level;
-      if (shell.lp === 'F' && mode.example && !shell.exampleShown[key]) { shell.exampleShown[key] = true; shell.showExample(); }
+      if ((shell.lp === 'F' || shell.params.beispiel) && shell.exampleFn(mode) && !shell.exampleShown[key]) { shell.exampleShown[key] = true; shell.showExample(); }
       else shell.nextTask();
     },
 
@@ -400,9 +400,17 @@
       mode.free(box, shell.ctx({ level, mode: meta }));
     },
 
-    /** F-Profil: gelöstes Beispiel vor der ersten Aufgabe (wird nicht gewertet). */
+    /** Beispielaufgabe einer Übungsform: eigene `example`-Funktion der App, sonst (nur mit beispiel=1) eine
+        feste, leichte Aufgabe aus dem Generator – ihre Hilfe 2 zeigt den Lösungsweg. */
+    exampleFn(mode) {
+      if (mode.example) return mode.example;
+      if (!shell.params.beispiel || !mode.generate || !mode.render) return null;
+      return (level, lp) => mode.generate(level, lp, LA.rng.mulberry32(20261209));
+    },
+
+    /** F-Profil oder beispiel=1: gelöstes Beispiel vor der ersten Aufgabe (wird nicht gewertet). */
     showExample() {
-      const r = shell.round, task = shell.mode.example(r.level, r.lp, r.rng);
+      const r = shell.round, task = shell.exampleFn(shell.mode)(r.level, r.lp, r.rng);
       shell.runCleanups();
       shell.drawProgress();
       shell.promptEl.textContent = t('round.example');
@@ -418,7 +426,7 @@
       shell.markEntry(task);
       if (task.answerType === 'number') {
         shell.numpad = new LA.Numpad(shell.entry, {});
-        shell.numpad.text = String(task.solution);
+        shell.numpad.text = String(task.solution).replace('.', ',');
         shell.numpad.off();
       }
     },
@@ -516,7 +524,9 @@
         if (mode.afterOk) mode.afterOk(task, ctx, shell.round.last, res);
       } else if (res.result === 'again') {
         mark('again'); retry();
-        coach.say(t('round.again'), { state: 'think', kind: 'again', spoken: LA.ts('round.again') });
+        // Die App kann den erkannten Fehler schon beim ersten Mal in einem kurzen Satz benennen (check.tip).
+        const tip = res.check && typeof res.check.tip === 'string' && res.check.tip ? res.check.tip : null;
+        coach.say(tip || t('round.again'), { state: 'think', kind: 'again', spoken: tip || LA.ts('round.again') });
       } else if (res.result === 'hint1') {
         if (res.check) { mark('again'); retry(); }
         const hi = hint(1);

@@ -43,8 +43,9 @@ test('rng: mulberry32 ist reproduzierbar, Grenzen stimmen', () => {
 
 test('embed: URL-Parameter', () => {
   const p = LA.embed.parse('?profil=F&modus=blitz&stufe=4&runde=5&embed=1&lock=1&seed=abc');
-  assert.deepStrictEqual(p, { profil: 'F', modus: 'blitz', stufe: 4, runde: 5, embed: true, lock: true, seed: 'abc', werkzeug: false, nichtleser: false, klasse: null });
+  assert.deepStrictEqual(p, { profil: 'F', modus: 'blitz', stufe: 4, runde: 5, embed: true, lock: true, seed: 'abc', werkzeug: false, leise: false, beispiel: false, nichtleser: false, klasse: null });
   assert.deepStrictEqual([LA.embed.parse('?nichtleser=1&klasse=1').nichtleser, LA.embed.parse('?klasse=1').klasse, LA.embed.parse('?klasse=7').klasse], [true, 1, null]);
+  assert.deepStrictEqual([LA.embed.parse('?leise=1&beispiel=1').leise, LA.embed.parse('?leise=1&beispiel=1').beispiel, LA.embed.parse('').leise], [true, true, false]);
   assert.strictEqual(LA.embed.parse('?profil=fuchs').profil, 'Fuchs');
   assert.strictEqual(LA.embed.parse('?profil=x&runde=99&stufe=abc').profil, null);
   assert.strictEqual(LA.embed.parse('?runde=99').runde, null);

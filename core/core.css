@@ -375,6 +375,21 @@ body.embed .top-title{ font-size:1rem; }
   .round[data-side="right"] .numpad{ margin-left:auto; }
   .tool-box{ flex-direction:column; }
 }
+/* Handy hochkant: nur das Nötigste – Aufgabe, Material, Eingabe. Das Maskottchen weicht dem Material (die
+   Sprechblase mit Hilfe und Rückmeldung bleibt), der Ziffernblock wird flacher, zu hohes Material scrollt im
+   Arbeitsbereich statt unten abgeschnitten zu werden. */
+@media (max-width: 600px) and (max-aspect-ratio: 1/1){
+  .round,.round[data-side="left"]{ gap:.35rem; }
+  .round .work{ padding:.5rem .65rem .4rem; gap:.35rem; overflow-y:auto; }
+  .round .prompt{ font-size:1.05rem; line-height:1.3; }
+  .round .coach{ min-height:0; }
+  .round .coach .mascot{ display:none; }
+  .round .coach .bubble{ margin:0; border-radius:.8rem; }
+  .round .stage{ flex:0 0 auto; min-height:9rem; overflow:visible; }
+  .round .np-key{ height:2.9rem; }
+  .round .np-display{ height:2.6rem; font-size:1.7rem; }
+  .round .progress{ min-height:.9rem; }
+}
 @media (max-height: 560px){
   .np-key{ height:2.6rem; min-height:48px; }
   .np-display{ height:2.8rem; font-size:1.9rem; }
