@@ -1,5 +1,5 @@
-# Tests der Engine. Kern, Regal, Übersicht, Kursbaukasten, Link und LearningView werden mit den Grundschul-Apps
-# der App-Sammlung (asbl/mathe-apps) geprüft – die Apps selbst liegen nicht in diesem Repository.
+# Tests der Sek-Engine. Kern, Regal, Übersicht, Kursbaukasten, Link und LearningView werden mit allen Apps der
+# App-Sammlung (asbl/mathe-apps: grundschule/ und sek/) geprüft – die Apps selbst liegen nicht in diesem Repository.
 name: Tests
 
 on:
@@ -15,7 +15,7 @@ jobs:
   test:
     runs-on: ubuntu-24.04      # Playwright 1.58 unterstützt ubuntu-latest (26.04) noch nicht
     env:
-      LA_APPS: ${{ github.workspace }}/sammlung/grundschule/apps:${{ github.workspace }}/apps
+      LA_APPS: ${{ github.workspace }}/sammlung/grundschule/apps:${{ github.workspace }}/sammlung/sek/apps:${{ github.workspace }}/apps
       PW_PATH: ${{ github.workspace }}/node_modules/playwright
     steps:
       - uses: actions/checkout@v4
@@ -36,10 +36,10 @@ jobs:
       - name: Kern- und Bibliothekstests
         run: |
           set -eo pipefail
-          for t in core learningview preset baukasten; do node tests/$t.test.js | tail -1; done
+          for t in core learningview preset baukasten report; do node tests/$t.test.js | tail -1; done
           python3 tests/apps_test.py | tail -1
           python3 tests/handbuch_test.py | tail -1
-      - name: Bauen (Grundschul-Apps der Sammlung und z0_demo) und Auslieferung prüfen
+      - name: Bauen (alle Apps der Sammlung und z0_demo) und Auslieferung prüfen
         run: |
           python3 build.py --all --scorm > /dev/null
           python3 tests/check_dist.py | tail -1

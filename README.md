@@ -1,17 +1,23 @@
-> **mathe-apps-grundschul-engine** – die Engine der [Mathe-Lernapps von Bingenberger](https://github.com/Bingenberger/mathe_lernapps)
-> (Kern, Komponenten, Build, Lernapp-Regal, Kursbaukasten, Lehrerhandbuch, SCORM, LearningView), **ohne die Apps**.
-> Die Apps liegen in der App-Sammlung [asbl/mathe-apps](https://github.com/asbl/mathe-apps) (`grundschule/apps/`) und
-> werden mit `--apps` gebaut. Einzige Abweichung vom Original: einstellbarer Apps-Ordner (Commit „Build: Apps-Ordner
-> einstellbar“, als PR für das Original gedacht) und das Herauslösen von `apps/`, den App-Tests und `dist/`.
-> Das Original wird wöchentlich gemergt (`.github/workflows/original.yml`, `tools/original_mergen.py`).
-> Hier werden keine eigenen Funktionen entwickelt – die gehören in [asbl/mathe-apps-sek-engine](https://github.com/asbl/mathe-apps-sek-engine)
-> oder als PR ins Original. `apps/z0_demo` bleibt als Test-App des Kerns.
+> **mathe-apps-sek-engine** – eigene Engine für die [App-Sammlung mathe-apps](https://github.com/asbl/mathe-apps),
+> aufgebaut auf [mathe-apps-grundschul-engine](https://github.com/asbl/mathe-apps-grundschul-engine) (= Original von
+> Bingenberger ohne Apps). Gleicher Aufbau und gleiche App-Schnittstelle wie das Original; die Sammlung baut ihre
+> Grundschul-Apps mit beiden Engines und prüft so, dass die Schnittstelle gleich bleibt. Zusätzlich:
+>
+> | Commit / Ort | was |
+> |---|---|
+> | Kernfunktionen | `beispiel=1` (Beispiel vor jeder Übung), `check.tip` (Fehler benennen), `leise=1`, Handy-Ansicht – PR-Kandidat fürs Original |
+> | `core/ext.js` | Erweiterungen: Haken für Start, Aufgabe, Runde, Ergebnisseite – PR-Kandidat fürs Original |
+> | `core/erweiterungen/report.js` | Meldung an material.it-teaching.de, Häkchen je Übungsset, „Nächste Übung“ (`docs/report-online-material.md`) |
+> | `core/components/plot.js` | Koordinatensystem mit Funktionsgraphen (C12) |
+>
+> Die Grundschul-Engine wird wöchentlich gemergt (`.github/workflows/grundschul-engine.yml`). Allgemeine Verbesserungen
+> zuerst als PR ans Original bzw. an die Grundschul-Engine, Sek-Spezifisches hier.
 >
 > ```bash
 > git clone https://github.com/asbl/mathe-apps.git ../mathe-apps
-> python3 build.py --apps ../mathe-apps/grundschule/apps --all --scorm      # nach dist/
+> python3 build.py --apps ../mathe-apps/grundschule/apps --apps ../mathe-apps/sek/apps --all --scorm
 > ```
->
+
 > Der folgende Text stammt aus dem Original; „apps/“ meint dort die Apps der Sammlung.
 
 # Lernapps Mathematik (GGS Niederkassel)
@@ -123,7 +129,7 @@ node tests/e2e_regal.js [--webkit]   # Kinderansicht, Zugang, Tabelle, Heftsuche
 - Per Doppelklick geöffnet (`file://`) öffnet der Browser die HTML-Datei, statt sie herunterzuladen; über eine Web-Adresse lädt er sie herunter.
 
 ### Erweiterungen (`core/ext.js`)
-Eine Erweiterung ergänzt den Ablauf, ohne den Kern zu ändern: `LA.ext.register({ name, start(shell), task(entry, shell), round(summary, shell), resultActions(ctx) })`, alle Haken optional. `resultActions` liefert `{ buttons, primary, back }` für die Ergebnisseite (zusätzliche Knöpfe nach „Noch eine Runde“, Ziel des Zurück-Pfeils). Erweiterungen kommen aus einem App-Paket (siehe „App-Pakete“); ohne sie ändert sich nichts. Ein Fehler in einer Erweiterung wird nur protokolliert.
+Eine Erweiterung ergänzt den Ablauf, ohne den Kern zu ändern: `LA.ext.register({ name, start(shell), task(entry, shell), round(summary, shell), resultActions(ctx) })`, alle Haken optional. `resultActions` liefert `{ buttons, primary, back }` für die Ergebnisseite (zusätzliche Knöpfe nach „Noch eine Runde“, Ziel des Zurück-Pfeils). Eingebaute Erweiterungen liegen in `core/erweiterungen/` (`<name>.js`, optional `<name>.css` und `<name>.texts.json`) und kommen in jede App; ohne sie ändert sich nichts. Ein Fehler in einer Erweiterung wird nur protokolliert.
 
 ### LearningView (Embed API)
 `core/learningview.js` (Protokoll, Speicherstand, Regeln der Einstellungen) und `core/lvui.js` (Ansichten) binden jede App an die [Embed API von LearningView](https://learningview.org/embed-api.php) an. Aktiv nur, wenn LearningView vor dem ersten Skript `window.learningView` setzt und die App eingebettet läuft; sonst ändert sich nichts. Nachrichten gehen nur an `https://learningview.org`, Antworten zählen nur von `window.parent` mit dieser Origin.
