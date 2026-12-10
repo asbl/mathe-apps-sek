@@ -483,8 +483,12 @@ async function run(browser, name, tmp) {
   await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('ggs-lernapps')) localStorage.removeItem(k); });
   await page.reload();
   await page.locator('.home').waitFor();
+  // der Stand aus suspend_data wird evtl. erst nach dem ersten Rendern gesetzt – auf die Stufe warten (langsamer CI-Rechner)
+  await page.waitForFunction(() => (document.querySelector('.level-btn.is-sel b') || { textContent: '' }).textContent === '4', null, { timeout: 10000 }).catch(() => {});
   eq(await page.locator('.level-btn.is-sel b').textContent(), '4', 'SCORM: Stufe aus suspend_data wiederhergestellt');
+  await page.waitForFunction(() => (document.querySelector('.chip') || { textContent: '' }).textContent.includes('3'), null, { timeout: 10000 }).catch(() => {});
   ok((await page.locator('.chip').textContent()).includes('3'), 'SCORM: Sterne aus suspend_data wiederhergestellt');
+  await page.waitForFunction(() => window.lmsData && window.lmsData['cmi.interactions._count'] === '3', null, { timeout: 10000 }).catch(() => {});
   eq(await page.evaluate(() => lmsData['cmi.interactions._count']), '3', 'SCORM: Interaktionen werden nach Neustart fortgezählt');
   eq(page.errors, [], 'keine Fehler in der Konsole');
   eq(ctx.network, [], 'keine Netzwerkanfragen');

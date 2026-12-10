@@ -45,7 +45,8 @@ const want = pred => manifests.filter(pred).map(m => m.id).sort();
     eq(l.dl.length, 2, l.id + ': zwei Downloads (HTML, SCORM)');
     for (const d of l.dl) ok(fs.existsSync(path.join(DIST, d)), l.id + ': Download vorhanden ' + d);
     ok(/_scorm\.zip$/.test(l.dl[1] || ''), l.id + ': zweiter Download ist das SCORM-Paket');
-    ok(l.img, l.id + ': Vorschaubild');
+    if (fs.existsSync(path.join(DIST, 'vorschau', l.start.replace(/\.html$/, '.jpg')))) ok(l.img, l.id + ': Vorschaubild');
+    else ok(!l.img && (await page.locator('#' + l.id + ' .none').count()) === 1, l.id + ': Kürzel-Platzhalter (kein Vorschaubild)');
     eq(l.target, '_blank', l.id + ': Start in neuem Tab');
   }
   for (const b of await page.$$eval('#bulk a', as => as.map(a => a.getAttribute('href')))) ok(fs.existsSync(path.join(DIST, b)), 'Sammel-ZIP vorhanden ' + b);
