@@ -52,4 +52,10 @@ jobs:
       - name: Browser-Tests der Engine
         run: |
           set -eo pipefail
-          for t in z0_demo kern11 link learningview regal index baukasten; do node tests/e2e_$t.js | tail -1; done
+          rc=0
+          for t in z0_demo kern11 link learningview regal index baukasten; do
+            node tests/e2e_$t.js > e2e.log 2>&1 || rc=1
+            grep -E "✘|Error" e2e.log || true
+            tail -1 e2e.log
+          done
+          exit $rc

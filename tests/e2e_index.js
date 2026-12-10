@@ -116,6 +116,7 @@ const want = pred => manifests.filter(pred).map(m => m.id).sort();
     ok(/\?modus=/.test(await page.locator('#hb .go-mode >> nth=0').getAttribute('href')), 'Spielvariante direkt startbar');
     await page.locator('#hb-close').click();
     ok(!(await dlg.evaluate(d => d.open)), 'Schließen schließt das Fenster');
+    await page.waitForFunction(() => !/handbuch=/.test(location.href), null, { timeout: 3000 }).catch(() => null);      // Adresse wird nach dem Schließen verzögert gesetzt (langsame Rechner)
     ok(!/handbuch=/.test(page.url()), 'Adresse ohne Handbuch nach dem Schließen');
     ok(await page.evaluate(() => document.activeElement && document.activeElement.matches('#e5 .hb-open')), 'Fokus zurück auf dem Knopf');
     await page.locator('#hb-basics').click();
