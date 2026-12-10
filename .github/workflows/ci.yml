@@ -39,6 +39,8 @@ jobs:
           for t in core learningview preset baukasten report; do node tests/$t.test.js | tail -1; done
           python3 tests/apps_test.py | tail -1
           python3 tests/handbuch_test.py | tail -1
+      - name: Vorschaubilder aus der Sammlung
+        run: mkdir -p dist/vorschau && cp sammlung/*/vorschau/*.jpg dist/vorschau/
       - name: Bauen (alle Apps der Sammlung und z0_demo) und Auslieferung prüfen
         run: |
           python3 build.py --all --scorm > /dev/null
