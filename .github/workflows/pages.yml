@@ -1,0 +1,62 @@
+# Veröffentlicht die fertige Seite auf GitHub Pages: https://asbl.github.io/mathe-apps/
+# Gebaut wird mit dieser Engine (Sek-Engine) und allen Apps aus dem Container asbl/mathe-apps-container
+# (dessen apps-Submodul), genau wie in der CI getestet. Läuft bei Push auf main, wöchentlich nach dem
+# Submodul-Abgleich im Container (pins.yml) und manuell (workflow_dispatch, z. B. nach einem Apps-PR).
+name: Seite veröffentlichen
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "37 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      LA_APPS: ${{ github.workspace }}/sammlung/apps/grundschule/apps:${{ github.workspace }}/sammlung/apps/sek/apps:${{ github.workspace }}/apps
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: asbl/mathe-apps-container
+          path: sammlung
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Handbuch-PDF und -DOCX aus dem Original (zu groß zum Versionieren, die Übersichtsseite verlinkt sie)
+        run: |
+          git fetch -q --depth=1 https://github.com/Bingenberger/mathe_lernapps.git main
+          for f in mathe_lernapps_lehrerhandbuch.pdf mathe_lernapps_lehrerhandbuch.docx; do git show FETCH_HEAD:dist/handbuch/$f > dist/handbuch/$f; done
+      - name: Vorschaubilder aus der Sammlung
+        run: mkdir -p dist/vorschau && cp sammlung/apps/*/vorschau/*.jpg dist/vorschau/
+      - name: Bauen (alle Apps, SCORM) und Auslieferung prüfen
+        run: |
+          python3 build.py --all --scorm --web https://asbl.github.io/mathe-apps/ > /dev/null
+          python3 tests/check_dist.py --web https://asbl.github.io/mathe-apps/ | tail -1
+          rm -rf dist/texte
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
