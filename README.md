@@ -1,4 +1,4 @@
-> **mathe-apps-sek-engine** – eigene Engine für die [App-Sammlung mathe-apps](https://github.com/asbl/mathe-apps),
+> **mathe-apps-sek-engine** – eigene Engine für den Container [mathe-apps-container](https://github.com/asbl/mathe-apps-container) mit den Apps aus [asbl/mathe-apps-apps](https://github.com/asbl/mathe-apps-apps),
 > aufgebaut auf [mathe-apps-grundschul-engine](https://github.com/asbl/mathe-apps-grundschul-engine) (= Original von
 > Bingenberger ohne Apps). Gleicher Aufbau und gleiche App-Schnittstelle wie das Original; die Sammlung baut ihre
 > Grundschul-Apps mit beiden Engines und prüft so, dass die Schnittstelle gleich bleibt. Zusätzlich:
@@ -10,12 +10,12 @@
 > | `core/erweiterungen/report.js` | Meldung an material.it-teaching.de, Häkchen je Übungsset, „Nächste Übung“ (`docs/report-online-material.md`) |
 > | `core/components/plot.js` | Koordinatensystem mit Funktionsgraphen (C12) |
 >
-> Die Grundschul-Engine wird wöchentlich gemergt (`.github/workflows/grundschul-engine.yml`). Allgemeine Verbesserungen
+> Die Grundschul-Engine wird wöchentlich per pin-basiertem Patch übernommen (`.github/workflows/grundschul-engine.yml`, Stand in `GRUNDSCHUL-ENGINE`). Allgemeine Verbesserungen
 > zuerst als PR ans Original bzw. an die Grundschul-Engine, Sek-Spezifisches hier.
 >
 > ```bash
-> git clone https://github.com/asbl/mathe-apps.git ../mathe-apps
-> python3 build.py --apps ../mathe-apps/grundschule/apps --apps ../mathe-apps/sek/apps --all --scorm
+> git clone --recurse-submodules https://github.com/asbl/mathe-apps-container.git ../mathe-apps-container
+> python3 build.py --apps ../mathe-apps-container/apps/grundschule/apps --apps ../mathe-apps-container/apps/sek/apps --all --scorm
 > ```
 
 > Der folgende Text stammt aus dem Original; „apps/“ meint dort die Apps der Sammlung.

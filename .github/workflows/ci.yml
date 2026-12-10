@@ -1,5 +1,5 @@
 # Tests der Sek-Engine. Kern, Regal, Übersicht, Kursbaukasten, Link und LearningView werden mit allen Apps der
-# App-Sammlung (asbl/mathe-apps: grundschule/ und sek/) geprüft – die Apps selbst liegen nicht in diesem Repository.
+# App-Sammlung (asbl/mathe-apps-container, Submodul apps: grundschule/ und sek/) geprüft – die Apps selbst liegen nicht in diesem Repository.
 name: Tests
 
 on:
