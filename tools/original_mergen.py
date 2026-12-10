@@ -29,7 +29,7 @@ def git(*args, check=True):
 
 
 def draussen(path: str, apps: set, stand: str) -> bool:
-    if path in (stand, "README.md", "tools/original_mergen.py") or path.startswith(".github/workflows/"):
+    if path in (stand, "ORIGINAL", "GRUNDSCHUL-ENGINE", "README.md", "tools/original_mergen.py") or path.startswith(".github/workflows/"):
         return True                                     # eigene Dateien dieses Forks
     if path.startswith("dist/handbuch/bilder/") or path == "dist/handbuch/seiten.json":
         return False                                    # Handbuch-Bilder und Seitenzahlen bleiben in der Engine
