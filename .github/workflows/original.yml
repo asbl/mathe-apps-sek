@@ -1,5 +1,7 @@
-# Holt wöchentlich das Original (Bingenberger/mathe_lernapps) und öffnet einen PR mit dem Merge.
-# Apps, App-Tests und dist/ bleiben draußen (tools/original_mergen.py); sie übernimmt die App-Sammlung.
+# Holt wöchentlich das Original (Bingenberger/mathe_lernapps) per pin-basiertem Dreiwege-Patch (tools/original_mergen.py,
+# Stand in ORIGINAL) und öffnet einen PR. Pin-basiert statt per Merge, damit die History dieses Repos bereinigt
+# (git filter-repo) sein darf, ohne den Abgleich zu brechen.
+# Apps, App-Tests und dist/ bleiben draußen; sie übernimmt die App-Sammlung (asbl/mathe-apps-apps).
 name: Original abgleichen
 
 on:
@@ -13,13 +15,13 @@ permissions:
 
 jobs:
   mergen:
-    if: github.repository == 'asbl/mathe-apps-grundschul-engine'      # nicht in der Sek-Engine (die merged die Grundschul-Engine)
+    if: github.repository == 'asbl/mathe-apps-grundschul-engine'      # nicht in der Sek-Engine (die gleicht die Grundschul-Engine ab)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Original mergen
+      - name: Original übernehmen
         id: merge
         run: |
           git config user.name "github-actions[bot]"
@@ -27,10 +29,13 @@ jobs:
           git remote add upstream https://github.com/Bingenberger/mathe_lernapps.git
           git switch -c original-abgleich
           set +e
-          python3 tools/original_mergen.py | tee merge.log
+          python3 tools/original_mergen.py --remote upstream --stand ORIGINAL | tee merge.log
           rc=${PIPESTATUS[0]}
           set -e
-          if [ "$rc" = 2 ]; then git add -A && git commit -qm "Original übernommen – KONFLIKTE von Hand lösen" ; fi
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -qm "Original übernommen ($(git rev-parse --short FETCH_HEAD))$([ "$rc" = 2 ] && echo ' – KONFLIKTE von Hand lösen')"
+          fi
           if git diff --quiet origin/main HEAD; then echo "neu=nein" >> "$GITHUB_OUTPUT"; else echo "neu=ja" >> "$GITHUB_OUTPUT"; fi
       - name: PR öffnen
         if: steps.merge.outputs.neu == 'ja'
@@ -40,4 +45,4 @@ jobs:
           git push -f origin original-abgleich
           gh pr view original-abgleich >/dev/null 2>&1 || gh pr create --base main --head original-abgleich \
             --title "Original übernehmen ($(git rev-parse --short upstream/main))" \
-            --body "$(printf 'Automatischer Abgleich mit Bingenberger/mathe_lernapps.\n\n```\n%s\n```\n\nVor dem Mergen die Tests laufen lassen (Actions → Tests → Run workflow auf diesem Zweig). Änderungen an Apps übernimmt die App-Sammlung (asbl/mathe-apps) mit ihrem eigenen Abgleich.' "$(cat merge.log)")"
+            --body "$(printf 'Automatischer Abgleich mit Bingenberger/mathe_lernapps (pin-basiert, Stand in ORIGINAL).\n\n```\n%s\n```\n\nVor dem Mergen die Tests laufen lassen (Actions → Tests → Run workflow auf diesem Zweig). Änderungen an Apps übernimmt die App-Sammlung (asbl/mathe-apps-apps) mit ihrem eigenen Abgleich.' "$(cat merge.log)")"

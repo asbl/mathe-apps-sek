@@ -15,14 +15,15 @@ jobs:
   test:
     runs-on: ubuntu-24.04      # Playwright 1.58 unterstützt ubuntu-latest (26.04) noch nicht
     env:
-      LA_APPS: ${{ github.workspace }}/sammlung/grundschule/apps:${{ github.workspace }}/sammlung/sek/apps:${{ github.workspace }}/apps
+      LA_APPS: ${{ github.workspace }}/sammlung/apps/grundschule/apps:${{ github.workspace }}/sammlung/apps/sek/apps:${{ github.workspace }}/apps
       PW_PATH: ${{ github.workspace }}/node_modules/playwright
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          repository: asbl/mathe-apps
+          repository: asbl/mathe-apps-container
           path: sammlung
+          submodules: true
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -44,7 +45,7 @@ jobs:
           git fetch -q --depth=1 https://github.com/Bingenberger/mathe_lernapps.git main
           for f in mathe_lernapps_lehrerhandbuch.pdf mathe_lernapps_lehrerhandbuch.docx; do git show FETCH_HEAD:dist/handbuch/$f > dist/handbuch/$f; done
       - name: Vorschaubilder aus der Sammlung
-        run: mkdir -p dist/vorschau && cp sammlung/*/vorschau/*.jpg dist/vorschau/
+        run: mkdir -p dist/vorschau && cp sammlung/apps/*/vorschau/*.jpg dist/vorschau/
       - name: Bauen (alle Apps der Sammlung und z0_demo) und Auslieferung prüfen
         run: |
           python3 build.py --all --scorm > /dev/null
