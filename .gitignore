@@ -7,4 +7,8 @@ __pycache__/
 .DS_Store
 
 # Ausgabe wird gebaut, nicht versioniert (Apps liegen in der App-Sammlung mathe-apps)
-dist/
+dist/*
+!dist/handbuch/
+dist/handbuch/*
+!dist/handbuch/bilder/
+!dist/handbuch/seiten.json      # Bilder und Seitenzahlen des Handbuchs bleiben versioniert (Grundlagen-Kapitel, Übersichtsseite)

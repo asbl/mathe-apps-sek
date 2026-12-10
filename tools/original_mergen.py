@@ -19,6 +19,8 @@ def git(*args, check=True):
 
 
 def draussen(path: str, apps: set) -> bool:
+    if path.startswith("dist/handbuch/bilder/") or path == "dist/handbuch/seiten.json":
+        return False                                    # Handbuch-Bilder und Seitenzahlen bleiben in der Engine
     if path.startswith("dist/") or path == ".github/workflows/pages.yml":
         return True
     if path.startswith("apps/"):
