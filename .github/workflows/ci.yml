@@ -39,6 +39,10 @@ jobs:
           for t in core learningview preset baukasten report; do node tests/$t.test.js | tail -1; done
           python3 tests/apps_test.py | tail -1
           python3 tests/handbuch_test.py | tail -1
+      - name: Handbuch-PDF und -DOCX aus dem Original (zu groß zum Versionieren, die Übersichtsseite verlinkt sie)
+        run: |
+          git fetch -q --depth=1 https://github.com/Bingenberger/mathe_lernapps.git main
+          for f in mathe_lernapps_lehrerhandbuch.pdf mathe_lernapps_lehrerhandbuch.docx; do git show FETCH_HEAD:dist/handbuch/$f > dist/handbuch/$f; done
       - name: Vorschaubilder aus der Sammlung
         run: mkdir -p dist/vorschau && cp sammlung/*/vorschau/*.jpg dist/vorschau/
       - name: Bauen (alle Apps der Sammlung und z0_demo) und Auslieferung prüfen
