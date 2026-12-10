@@ -1,5 +1,5 @@
-> **mathe-apps-sek-engine** – eigene Engine für den Container [mathe-apps-container](https://github.com/asbl/mathe-apps-container) mit den Apps aus [asbl/mathe-apps-apps](https://github.com/asbl/mathe-apps-apps),
-> aufgebaut auf [mathe-apps-grundschul-engine](https://github.com/asbl/mathe-apps-grundschul-engine) (= Original von
+> **mathe-apps-sek** – eigene Engine für den Container [mathe-apps-container](https://github.com/asbl/mathe-apps-container) mit den Apps aus [asbl/mathe-apps-apps](https://github.com/asbl/mathe-apps-apps),
+> aufgebaut auf [mathe-apps-grundschule](https://github.com/asbl/mathe-apps-grundschule) (= Original von
 > Bingenberger ohne Apps). Gleicher Aufbau und gleiche App-Schnittstelle wie das Original; die Sammlung baut ihre
 > Grundschul-Apps mit beiden Engines und prüft so, dass die Schnittstelle gleich bleibt. Zusätzlich:
 >
@@ -162,9 +162,11 @@ Das Handbuch stellt jede App mit didaktischem Kern, Hinweisen für den Unterrich
 
 ## Veröffentlichen über GitHub Pages
 
-Der Ordner `dist/` liegt im Repository. `.github/workflows/pages.yml` veröffentlicht ihn bei jedem Push auf `main`, der `dist/` ändert.
-Einmalig einschalten: Repository → Settings → Pages → Source „GitHub Actions“. Die Seite steht dann unter `https://<konto>.github.io/mathe_lernapps/`.
-Nach Änderungen an einer App: bauen (`python3 build.py --all --scorm`), testen, `dist/` mit committen und pushen.
+Veröffentlicht wird aus diesem Repository: `.github/workflows/pages.yml` baut die Seite mit dieser Engine und allen Apps der Sammlung (Grundschule und Sek)
+(Checkout von `asbl/mathe-apps-container` samt `apps`-Submodul) und stellt sie unter <https://asbl.github.io/mathe-apps-sek/> bereit –
+bei jedem Push auf `main`, wöchentlich nach dem Submodul-Abgleich im Container und manuell (Actions → „Seite veröffentlichen“ → Run workflow,
+z. B. nach einem gemergten Apps-PR). Direktlinks und QR-Codes zeigen auf diese Adresse (`--web`).
+Einmalig eingeschaltet: Repository → Settings → Pages → Source „GitHub Actions“.
 
 
 ## So meldet sich eine App beim Kern

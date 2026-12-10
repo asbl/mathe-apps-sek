@@ -24,7 +24,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git remote add grundschul-engine https://github.com/asbl/mathe-apps-grundschul-engine.git
+          git remote add grundschul-engine https://github.com/asbl/mathe-apps-grundschule.git
           git switch -c grundschul-engine-abgleich
           set +e
           python3 tools/original_mergen.py --remote grundschul-engine --stand GRUNDSCHUL-ENGINE | tee merge.log
@@ -43,4 +43,4 @@ jobs:
           git push -f origin grundschul-engine-abgleich
           gh pr view grundschul-engine-abgleich >/dev/null 2>&1 || gh pr create --base main --head grundschul-engine-abgleich \
             --title "Grundschul-Engine übernehmen ($(git rev-parse --short grundschul-engine/main))" \
-            --body "$(printf 'Automatischer Abgleich mit asbl/mathe-apps-grundschul-engine (pin-basiert, Stand in GRUNDSCHUL-ENGINE).\n\n```\n%s\n```\n\nVor dem Mergen die Tests laufen lassen (Actions → Tests → Run workflow auf diesem Zweig).' "$(cat merge.log)")"
+            --body "$(printf 'Automatischer Abgleich mit asbl/mathe-apps-grundschule (pin-basiert, Stand in GRUNDSCHUL-ENGINE).\n\n```\n%s\n```\n\nVor dem Mergen die Tests laufen lassen (Actions → Tests → Run workflow auf diesem Zweig).' "$(cat merge.log)")"

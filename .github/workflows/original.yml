@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   mergen:
-    if: github.repository == 'asbl/mathe-apps-grundschul-engine'      # nicht in der Sek-Engine (die gleicht die Grundschul-Engine ab)
+    if: github.repository == 'asbl/mathe-apps-grundschule'      # nicht in der Sek-Engine (die gleicht die Grundschul-Engine ab)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

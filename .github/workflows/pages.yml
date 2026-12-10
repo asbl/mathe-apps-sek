@@ -1,6 +1,6 @@
-# Veröffentlicht die fertige Seite auf GitHub Pages: https://asbl.github.io/mathe-apps/
-# Gebaut wird mit dieser Engine (Sek-Engine) und allen Apps aus dem Container asbl/mathe-apps-container
-# (dessen apps-Submodul), genau wie in der CI getestet. Läuft bei Push auf main, wöchentlich nach dem
+# Veröffentlicht die fertige Seite auf GitHub Pages: https://asbl.github.io/mathe-apps-sek/
+# Gebaut wird mit dieser Engine (Sek-Engine) und allen Apps (Grundschule und Sek) aus dem Container
+# asbl/mathe-apps-container (dessen apps-Submodul), genau wie in der CI getestet. Läuft bei Push auf main, wöchentlich nach dem
 # Submodul-Abgleich im Container (pins.yml) und manuell (workflow_dispatch, z. B. nach einem Apps-PR).
 name: Seite veröffentlichen
 
@@ -37,8 +37,8 @@ jobs:
         run: mkdir -p dist/vorschau && cp sammlung/apps/*/vorschau/*.jpg dist/vorschau/
       - name: Bauen (alle Apps, SCORM) und Auslieferung prüfen
         run: |
-          python3 build.py --all --scorm --web https://asbl.github.io/mathe-apps/ > /dev/null
-          python3 tests/check_dist.py --web https://asbl.github.io/mathe-apps/ | tail -1
+          python3 build.py --all --scorm --web https://asbl.github.io/mathe-apps-sek/ > /dev/null
+          python3 tests/check_dist.py --web https://asbl.github.io/mathe-apps-sek/ | tail -1
           rm -rf dist/texte
       - uses: actions/upload-pages-artifact@v3
         with:
