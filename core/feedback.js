@@ -37,7 +37,8 @@
     }
   };
 
-  /** Maskottchen + Sprechblase. say(text, {state, kind, actions:[{label, onclick, primary}], speak}) */
+  /** Maskottchen + Sprechblase. say(text, {state, kind, actions:[{label, onclick, primary, cls, inline}], speak});
+      inline:true stellt den Knopf als Symbolknopf in die Textzeile (Blase wird nicht höher). */
   class Coach {
     constructor(lp) {
       const h = LA.h;
@@ -45,7 +46,8 @@
       this.textEl = h('p', { class: 'bubble-text' });
       this.actions = h('div', { class: 'bubble-actions' });
       this.speakBtn = LA.speech.button(() => this.textEl.textContent);
-      this.bubble = h('div', { class: 'bubble', role: 'status', 'aria-live': 'polite' }, h('div', { class: 'bubble-row' }, this.textEl, this.speakBtn), this.actions);
+      this.row = h('div', { class: 'bubble-row' }, this.textEl, this.speakBtn);
+      this.bubble = h('div', { class: 'bubble', role: 'status', 'aria-live': 'polite' }, this.row, this.actions);
       this.el = h('div', { class: 'coach' }, this.mascot, this.bubble);
       this.quiet();
     }
@@ -55,12 +57,21 @@
       this.state(opts.state || 'neutral');
       this.bubble.dataset.kind = opts.kind || 'info';
       this.textEl.textContent = text;
-      this.actions.replaceChildren(...(opts.actions || []).map(a => LA.symLabel(LA.h('button', { type: 'button', class: 'btn ' + (a.primary ? 'btn-primary' : ''), onclick: a.onclick }), a.label, a.icon)));
+      const acts = opts.actions || [];
+      // inline-Aktionen (z. B. „Erklärung ansehen“) stehen als Symbolknopf in der Textzeile, damit die Blase nicht höher wird
+      const inline = acts.filter(a => a.inline), block = acts.filter(a => !a.inline);
+      this.bubble.classList.toggle('has-inline', !!inline.length);
+      this.row.replaceChildren(this.textEl, this.speakBtn, ...inline.map(a => {
+        const b = LA.iconBtn(a.icon || 'info', a.label, a.onclick, a.cls || '');
+        b.append(LA.h('span', { class: 'sr-only', text: a.label }));
+        return b;
+      }));
+      this.actions.replaceChildren(...block.map(a => LA.symLabel(LA.h('button', { type: 'button', class: 'btn ' + (a.primary ? 'btn-primary ' : '') + (a.cls || ''), onclick: a.onclick }), a.label, a.icon)));
       this.bubble.hidden = false;
       this.bubble.classList.remove('pop'); void this.bubble.offsetWidth; this.bubble.classList.add('pop');
       if (opts.speak || (opts.speak !== false && LA.shell && LA.shell.noread)) LA.speech.speak(opts.spoken || text);      // Q2: Nichtleser hören jede Rückmeldung
     }
-    quiet() { this.state('neutral'); this.bubble.hidden = true; this.textEl.textContent = ''; this.actions.replaceChildren(); }
+    quiet() { this.state('neutral'); this.bubble.hidden = true; this.textEl.textContent = ''; this.bubble.classList.remove('has-inline'); this.row.replaceChildren(this.textEl, this.speakBtn); this.actions.replaceChildren(); }
   }
   feedback.Coach = Coach;
   LA.feedback = feedback;

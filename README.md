@@ -7,6 +7,7 @@
 > |---|---|
 > | Kernfunktionen | `beispiel=1` (Beispiel vor jeder Übung), `check.tip` (Fehler benennen), `leise=1`, Handy-Ansicht – PR-Kandidat fürs Original |
 > | `core/ext.js` | Erweiterungen: Haken für Start, Aufgabe, Runde, Ergebnisseite – PR-Kandidat fürs Original |
+> | `core/erweiterungen/erklaerung.js` | Erklärungen zum Durchklicken mit Vorlesen: Manifest `erklaerungen`, Inhalt in `LA.app.explanations`; Knopf „Erklärungen“ im Start, „Erklärung ansehen“ bei passendem Fehlercode, `?erklaerung=<id>&schritt=<n>` (Beispiel: C8) |
 > | `core/erweiterungen/report.js` | Meldung an material.it-teaching.de, Häkchen je Übungsset, „Nächste Übung“ (`docs/report-online-material.md`) |
 > | `core/components/plot.js` | Koordinatensystem mit Funktionsgraphen (C12) |
 >
