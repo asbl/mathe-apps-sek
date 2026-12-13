@@ -11,6 +11,8 @@
                                    { buttons: [Knoten], primary: true|false, back: function }
                                    buttons stehen nach „Noch eine Runde“; primary nimmt diesem Knopf die Hervorhebung;
                                    back ersetzt das Ziel des Zurück-Pfeils.
+   LA.ext.hooks nennt die Haken, die dieser Host aufruft, mit ihrer Stufe (Laufzeitvertrag, siehe VERTRAEGE.md im Container).
+   Neuer Haken oder neue Fähigkeit eines Hakens: Eintrag ergänzen bzw. Stufe erhöhen – im selben Commit wie der Aufruf in shell.js.
 
    Ohne angemeldete Erweiterung ändert sich nichts. Ein Fehler in einer Erweiterung wird protokolliert und hält
    die App nicht an. */
@@ -34,6 +36,12 @@
   }
 
   LA.ext = {
+    hooks: Object.freeze({
+      start: 1,
+      task: 1,
+      round: 1,
+      resultActions: 1
+    }),
     register(e) { if (e && typeof e === 'object') list.push(e); return e; },
     get list() { return list.slice(); },
     start(shell) { each('start', [shell]); },

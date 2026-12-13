@@ -31,7 +31,6 @@
     params: parse(g.location ? g.location.search : ''),
     get inFrame() { try { return g.parent && g.parent !== g; } catch (e) { return true; } },
 
-    /** Ergebnis am Rundenende an das Elternfenster melden (Zielursprung *, da file://). */
     message(summary) {
       return { type: 'ggs-lernapp-result', version: 1, app: summary.app, mode: summary.mode, level: summary.level,
         correct: summary.correct, total: summary.total, withHelp: summary.withHelp, errors: summary.errors, durationMs: summary.durationMs };
@@ -39,8 +38,10 @@
     post(summary) {
       const msg = embed.message(summary);
       embed.lastMessage = msg;
-      if (!embed.inFrame) return false;
-      try { g.parent.postMessage(msg, '*'); return true; } catch (e) { return false; }
+      if (!embed.inFrame || !g.location || !embed.params.embed) return false;
+      const target = g.location.protocol === 'file:' ? '*' : g.location.origin;
+      if (!target || target === 'null') return false;
+      try { g.parent.postMessage(msg, target); return true; } catch (e) { return false; }
     }
   };
   LA.embed = embed;
