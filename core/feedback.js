@@ -37,7 +37,7 @@
     }
   };
 
-  /** Maskottchen + Sprechblase. say(text, {state, kind, actions:[{label, onclick, primary}], speak}) */
+  /** Maskottchen + Sprechblase. say(text, {state, kind, actions:[{label, onclick, primary, cls}], speak}) */
   class Coach {
     constructor(lp) {
       const h = LA.h;
@@ -55,7 +55,7 @@
       this.state(opts.state || 'neutral');
       this.bubble.dataset.kind = opts.kind || 'info';
       this.textEl.textContent = text;
-      this.actions.replaceChildren(...(opts.actions || []).map(a => LA.symLabel(LA.h('button', { type: 'button', class: 'btn ' + (a.primary ? 'btn-primary' : ''), onclick: a.onclick }), a.label, a.icon)));
+      this.actions.replaceChildren(...(opts.actions || []).map(a => LA.symLabel(LA.h('button', { type: 'button', class: 'btn ' + (a.primary ? 'btn-primary ' : '') + (a.cls || ''), onclick: a.onclick }), a.label, a.icon)));
       this.bubble.hidden = false;
       this.bubble.classList.remove('pop'); void this.bubble.offsetWidth; this.bubble.classList.add('pop');
       if (opts.speak || (opts.speak !== false && LA.shell && LA.shell.noread)) LA.speech.speak(opts.spoken || text);      // Q2: Nichtleser hören jede Rückmeldung

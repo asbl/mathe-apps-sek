@@ -37,7 +37,7 @@ jobs:
       - name: Kern- und Bibliothekstests
         run: |
           set -eo pipefail
-          for t in core learningview preset baukasten report; do node tests/$t.test.js | tail -1; done
+          for t in core learningview preset baukasten report erklaerung; do node tests/$t.test.js | tail -1; done
           python3 tests/apps_test.py | tail -1
           python3 tests/handbuch_test.py | tail -1
       - name: Handbuch-PDF und -DOCX aus dem Original (zu groß zum Versionieren, die Übersichtsseite verlinkt sie)

@@ -1,0 +1,41 @@
+/* erklaerung.js – Erklärung als Ebene über App und Übung */
+.erk-overlay{ z-index:60; padding:0; background:var(--bg); place-items:stretch; }
+.erk{ width:100%; height:100%; max-width:72rem; margin:0 auto; display:grid; grid-template-rows:auto minmax(0,1fr) auto auto; gap:.6rem; padding:.7rem 1rem 1rem; }
+.erk-head{ display:flex; align-items:center; justify-content:space-between; gap:.8rem; }
+.erk-title{ font-size:1.25rem; }
+.erk-tools{ display:flex; align-items:center; gap:.4rem; flex:0 0 auto; }
+.erk-count{ color:var(--mute); font-size:1rem; white-space:nowrap; margin-right:.3rem; }
+.erk-auto[aria-pressed="true"]{ background:var(--accent-soft); border-radius:50%; }      /* Vorlesen an: jeder Schritt wird gelesen */
+.erk-stage{ min-height:0; overflow:auto; padding:.6rem; background:var(--card); box-shadow:0 .1rem .5rem rgba(47,52,55,.08); }
+.erk-say{ min-height:5.2rem; display:flex; align-items:flex-end; justify-content:center; gap:.5rem; }
+.erk-say .mascot{ flex:0 0 auto; width:3.8rem; }
+.erk-bubble{ flex:1 1 auto; max-width:48rem; margin:0 0 .2rem; display:flex; align-items:center; justify-content:center; min-height:4.2rem; padding:.5rem 1rem; }
+.erk-text{ font-size:1.15rem; font-weight:700; text-align:center; }
+.erk-text p+p{ margin-top:.25rem; }
+.erk-fb{ font-weight:700; }
+.erk-fb.is-ok{ color:var(--ok-ink); }
+.erk-fb.is-no{ color:var(--hint-ink); }
+.erk-opts{ display:flex; justify-content:center; flex-wrap:wrap; gap:.6rem; margin-top:.4rem; }
+.erk-opt{ min-width:5rem; font-size:1.3rem; }
+.erk-foot{ display:flex; align-items:center; justify-content:space-between; gap:.8rem; }
+.erk-dots{ display:flex; flex-wrap:wrap; justify-content:center; gap:0; }
+.erk-dot{ width:48px; height:48px; padding:0; border:0; background:none; display:grid; place-items:center; }      /* Tippfläche 48 px, sichtbar ein Punkt */
+.erk-dot::before{ content:""; width:1.1rem; height:1.1rem; border:.12rem solid var(--line); border-radius:50%; background:var(--card); }
+.erk-dot.is-seen::before{ background:var(--accent-soft); border-color:var(--accent); }
+.erk-dot.is-now::before{ background:var(--accent-d); border-color:var(--accent-d); }
+.erk-next{ min-width:9rem; }
+.erk-pick{ display:flex; flex-direction:column; gap:.5rem; }
+.erk-open{ text-align:left; }
+@media (max-width:600px){
+  .erk{ padding:.5rem .6rem .7rem; gap:.45rem; }
+  .erk-title{ font-size:1rem; }
+  .erk-text{ font-size:1rem; }
+  .erk-say .mascot{ display:none; }
+  .erk-bubble{ border-radius:.8rem; }
+  .erk-dots{ display:none; }                                      /* Handy: statt der Punkte „Schritt i von n“ oben */
+  .erk-foot{ justify-content:space-between; }
+  .erk-next{ min-width:0; padding:.35rem .8rem; }
+}
+/* Knopf „Erklärung ansehen“ in der Rückmeldung: knapp, damit die Sprechblase nicht wächst */
+.bubble-actions:has(> .erk-why){ margin-top:.25rem; }
+.bubble-actions .erk-why{ min-height:48px; padding:.15rem .8rem; }

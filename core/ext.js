@@ -11,6 +11,12 @@
                                    { buttons: [Knoten], primary: true|false, back: function }
                                    buttons stehen nach „Noch eine Runde“; primary nimmt diesem Knopf die Hervorhebung;
                                    back ersetzt das Ziel des Zurück-Pfeils.
+     home(ctx)                     Startbildschirm, ctx = { shell, modes }; Rückgabe null oder ein Knoten (z. B. ein Knopf),
+                                   der links neben „Los“ steht
+     feedback(ctx)                 Rückmeldung nach einer Antwort, ctx = { shell, res } (res aus engine.submit: result,
+                                   check, task); Rückgabe null oder eine Liste von Knöpfen [{ label, icon, cls, onclick }],
+                                   die die Eule unter ihrer Rückmeldung zeigt (nicht bei „richtig“)
+
    LA.ext.hooks nennt die Haken, die dieser Host aufruft, mit ihrer Stufe (Laufzeitvertrag, siehe VERTRAEGE.md im Container).
    Neuer Haken oder neue Fähigkeit eines Hakens: Eintrag ergänzen bzw. Stufe erhöhen – im selben Commit wie der Aufruf in shell.js.
 
@@ -40,13 +46,17 @@
       start: 1,
       task: 1,
       round: 1,
-      resultActions: 1
+      resultActions: 1,
+      home: 1,
+      feedback: 1
     }),
     register(e) { if (e && typeof e === 'object') list.push(e); return e; },
     get list() { return list.slice(); },
     start(shell) { each('start', [shell]); },
     task(entry, shell) { each('task', [entry, shell]); },
     round(summary, shell) { each('round', [summary, shell]); },
+    home(ctx) { return each('home', [ctx]).filter(n => n && n.nodeType); },
+    feedback(ctx) { return [].concat(...each('feedback', [ctx]).filter(Array.isArray)).filter(a => a && a.label && a.onclick); },
     resultActions(ctx) {
       const rs = each('resultActions', [ctx]).filter(r => typeof r === 'object');
       const back = rs.map(r => r.back).find(b => typeof b === 'function') || null;

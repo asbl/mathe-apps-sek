@@ -326,7 +326,8 @@
       };
       draw();
       const info = LA.data.symbole && Object.keys(LA.data.symbole).length ? LA.iconBtn('info', t('info.title'), () => shell.showCredits(), 'info-btn') : null;
-      const node = h('section', { class: 'screen home' + (modes.length > 4 ? ' is-many' : '') + (modes.length > 12 ? ' is-lots' : '') + (s.noread ? ' is-noread' : '') }, coach.el, h('div', { class: 'home-pick' }, tiles, h('div', { class: 'home-foot' }, levelBox, go)), info);
+      const extra = LA.ext.home({ shell, modes });                                   // z. B. Knopf „Erklärungen“ links neben „Los“ (core/ext.js)
+      const node = h('section', { class: 'screen home' + (modes.length > 4 ? ' is-many' : '') + (modes.length > 12 ? ' is-lots' : '') + (s.noread ? ' is-noread' : '') }, coach.el, h('div', { class: 'home-pick' }, tiles, h('div', { class: 'home-foot' }, levelBox, extra.length ? h('div', { class: 'home-go' }, ...extra, go) : go)), info);
       shell.setScreen('home', node, shell.fixedProfile ? {} : { back: () => shell.showProfiles() });
       coach.say(modes.length ? hello : t('home.none'), { speak: shell.autoSpeak(), spoken: helloSpoken });
     },
@@ -512,6 +513,7 @@
       const task = res.task, mode = shell.mode, coach = shell.coach, ctx = shell.ctx();
       const inp = shell.inp || {}, mark = k => inp.mark && inp.mark(k), retry = () => inp.retry && inp.retry();
       const hint = n => (task.hints || []).find(x => x.stage === n) || {};
+      const more = res.result === 'ok' ? [] : LA.ext.feedback({ shell, res });         // Knöpfe aus Erweiterungen, z. B. „Erklärung ansehen“
       shell.drawProgress();
       if (mode.onResult) mode.onResult(task, res, ctx);          // z. B. Leitner-Kartei fortschreiben (auch bei falscher Antwort)
       if (res.result === 'ok') {
@@ -527,20 +529,20 @@
         mark('again'); retry();
         // Die App kann den erkannten Fehler schon beim ersten Mal in einem kurzen Satz benennen (check.tip).
         const tip = res.check && typeof res.check.tip === 'string' && res.check.tip ? res.check.tip : null;
-        coach.say(tip || t('round.again'), { state: 'think', kind: 'again', spoken: tip || LA.ts('round.again') });
+        coach.say(tip || t('round.again'), { state: 'think', kind: 'again', spoken: tip || LA.ts('round.again'), actions: more });
       } else if (res.result === 'hint1') {
         if (res.check) { mark('again'); retry(); }
         const hi = hint(1);
         shell.stage.classList.add('has-hint');
         if (mode.applyHint) mode.applyHint(hi, task, ctx);
-        coach.say(hi.text || t('round.hint'), { state: 'point', kind: 'hint', speak: shell.autoSpeak(), spoken: hi.spoken });
+        coach.say(hi.text || t('round.hint'), { state: 'point', kind: 'hint', speak: shell.autoSpeak(), spoken: hi.spoken, actions: more });
       } else if (res.result === 'solution') {
         shell.busy = true;
         const hi = hint(2);
         shell.stage.classList.add('has-hint', 'has-solution');
         if (mode.applyHint) mode.applyHint(hi, task, ctx);
         if (inp.solution) inp.solution(task);
-        coach.say(hi.text || t('round.solution'), { state: 'point', kind: 'hint', speak: shell.autoSpeak(), spoken: hi.spoken });
+        coach.say(hi.text || t('round.solution'), { state: 'point', kind: 'hint', speak: shell.autoSpeak(), spoken: hi.spoken, actions: more });
         shell.confirm(t('round.understood'), () => shell.afterTask(), 'check');
       }
     },
