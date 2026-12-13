@@ -1,6 +1,5 @@
 /* report.js – eingebaute Erweiterung (core/ext.js): optionale Meldung an den Online-Material-Server
    (z. B. material.it-teaching.de), Häkchen je Übungsset, „Nächste Übung“ und „Zurück zu meinen Übungen“.
-   Einziges Modul mit Netzzugriff (tests/check_dist.py lässt nur diesen Abschnitt zu).
 
    Aktiv nur mit Code: #code=XXXX-XXXX im URL-Fragment. Der Code wird sofort aus der Adresse
    entfernt (history.replaceState) und in sessionStorage gelegt; ab dann gilt er seitenübergreifend
@@ -23,59 +22,86 @@
   'use strict';
   const LA = g.LA = g.LA || {};
   const CODE_RE = /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/;   // Crockford Base32 ohne I L O U
-  const QUEUE_KEY = 'om-report-queue';
-  const WEITER_KEY = 'om-weiter:v1';      // Warteschlange der Einstiegsseite: {v:1, liste:[{set,url,titel}]} in empfohlener Reihenfolge
-  const DONE_KEY = 'om-done:v1';          // Häkchen je Übungsset: {setId: {stars, correct, total, ts}}
   const MAX_QUEUE = 5000, BATCH = 200, FLUSH_MS = 2000;
 
-  function storageGet(k) { try { return g.localStorage ? g.localStorage.getItem(k) : null; } catch (e) { return null; } }
-  function storageSet(k, v) { try { if (g.localStorage) g.localStorage.setItem(k, v); } catch (e) { /* voll/privat: Queue nur im Speicher */ } }
+  async function storageScope(endpoint, code) {
+    if (!g.crypto || !g.crypto.subtle) return null;
+    const bytes = new TextEncoder().encode(JSON.stringify([endpoint, code]));
+    const digest = await g.crypto.subtle.digest('SHA-256', bytes);
+    return 'om:v2:' + Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('') + ':';
+  }
+
+  function storageGet(name) {
+    try { return report.scope && g.localStorage.getItem(report.scope + name); } catch { return null; }
+  }
+
+  function storageSet(name, value) {
+    try { if (report.scope) g.localStorage.setItem(report.scope + name, JSON.stringify(value)); } catch {}
+  }
 
   const report = {
     code: null,
     endpoint: null,
     queue: null,
+    scope: null,
+    ready: null,
+    pendingDone: {},
     sending: false,
     kind: null,               // 'klasse' | 'einzeln' — kommt von /api/whoami (async, daher erst später da)
     _timer: null,
 
     init() {
-      if (report.code) return;
+      if (report.code) return report.ready;
+      report.scope = null;
+      report.pendingDone = {};
+      report.ready = null;
+      const b = (LA.data && LA.data.build) || {};
+      report.endpoint = b.report ? String(b.report) : g.location && g.location.origin + '/api/events';
+      if (!LA.transportWeb.validEndpoint(report.endpoint)) report.endpoint = null;
+      const key = report.material ? 'om-code' : 'om-code:' + report.endpoint;
       let code = null;
       const hash = (g.location && g.location.hash) || '';
-      const m = /(?:^|[#&])code=([0-9A-Za-z-]+)/.exec(hash);
+      const m = /(?:^|[#&])code=([^&]*)/.exec(hash);
       if (m) {
         code = m[1].toUpperCase();
         if (CODE_RE.test(code)) {
-          try { g.sessionStorage && g.sessionStorage.setItem('om-code', code); } catch (e) { /* egal */ }
+          if (report.endpoint && !b.scorm) {
+            try { g.sessionStorage && g.sessionStorage.setItem(key, code); } catch {}
+          }
           try { g.history && g.history.replaceState && g.history.replaceState(null, '', (g.location.pathname || '/') + (g.location.search || '')); } catch (e) { /* egal */ }
-        } else code = null;
+        } else return;
       }
-      if (!code) { try { code = (g.sessionStorage && g.sessionStorage.getItem('om-code')) || null; } catch (e) { code = null; } }
+      if (!code) { try { code = (g.sessionStorage && g.sessionStorage.getItem(key)) || null; } catch (e) { code = null; } }
       if (code && CODE_RE.test(code)) report.code = code;
-      const b = (LA.data && LA.data.build) || {};
-      if (b.report) report.endpoint = String(b.report);                            // Server-Build kann den Endpunkt fest vorgeben
-      else if (g.location && g.location.protocol === 'https:') report.endpoint = g.location.origin + '/api/events';
-      else if (g.location && g.location.protocol === 'http:' && /^(localhost|127\.0\.0\.1|\[::1\])/.test(g.location.hostname || ''))
-        report.endpoint = g.location.origin + '/api/events';                        // lokale Entwicklung (nie produktiv: http sonst inaktiv)
       if (!report.active) return;
-      let q = null;
-      try { q = JSON.parse(storageGet(QUEUE_KEY) || '[]'); } catch (e) { q = []; }
-      report.queue = Array.isArray(q) ? q : [];
+      report.queue = [];
       if (g.addEventListener) {
         g.addEventListener('pagehide', () => report._beacon());
-        g.addEventListener('online', () => report.flush());
+        g.addEventListener('online', () => { report.flush(); report._loadKind(); });
       }
-      report.flush();
-      report._loadKind();
+      const { endpoint, code: owner, queue } = report;
+      report.ready = storageScope(endpoint, owner).catch(() => null).then(scope => {
+        if (queue !== report.queue) return;
+        report.scope = scope;
+        let saved;
+        try { saved = JSON.parse(storageGet('queue')); } catch {}
+        if (Array.isArray(saved) && saved.length) {
+          queue.unshift(...saved.slice(-MAX_QUEUE));
+          report.flush();
+        }
+        if (queue.length) storageSet('queue', queue);
+        if (Object.keys(report.pendingDone).length) storageSet('done', report.done());
+        report._loadKind();
+      });
+      return report.ready;
     },
 
     /** Codetyp vom Server holen (wer bestimmt, wo die Häkchen landen: Klasse -> lokal, einzeln -> UserStorage). */
     async _loadKind() {
-      if (!report.active || !g.fetch) return;
+      if (!report.active || !g.fetch || !report.material) return;
       try {
-        const res = await g.fetch(report.endpoint.replace(/\/api\/events\/?$/, '/api/whoami'),
-          { headers: { 'X-Code': report.code } });
+        const res = await g.fetch(g.location.origin + '/api/whoami',
+          { headers: { 'X-Code': report.code }, redirect: 'error', cache: 'no-store' });
         if (!res || !res.ok) return;
         const who = await res.json();
         if (who && (who.kind === 'klasse' || who.kind === 'einzeln')) {
@@ -85,12 +111,14 @@
       } catch (e) { /* offline: kind bleibt null, Häkchen bleiben lokal */ }
     },
 
+    get material() {
+      return !!g.location && report.endpoint === g.location.origin + '/api/events';
+    },
+
     /** Nur https (lokal http://localhost für Entwicklung) und nie im SCORM-Paket. */
     get active() {
       const b = (LA.data && LA.data.build) || {};
-      const okScheme = report.endpoint && (report.endpoint.indexOf('https://') === 0
-        || (report.endpoint.indexOf('http://') === 0 && /\/\/(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(report.endpoint)));
-      return !!(report.code && okScheme && !b.scorm);
+      return !!(report.code && LA.transportWeb.validEndpoint(report.endpoint) && !b.scorm);
     },
 
     /** set/stunde aus der URL (vom Zeitstrahl an die App angehängt) — nie der Code. */
@@ -105,7 +133,7 @@
       const cur = report.params().set;
       if (!cur) return null;
       let q = null;
-      try { q = JSON.parse(storageGet(WEITER_KEY) || 'null'); } catch (e) { q = null; }
+      try { q = JSON.parse(storageGet('weiter') || 'null'); } catch (e) { q = null; }
       const liste = q && Array.isArray(q.liste) ? q.liste : [];
       const i = liste.findIndex(e => e && e.set === cur);
       if (i < 0) return null;
@@ -142,8 +170,12 @@
        Der beste Stand je Set gewinnt (meiste Sterne). */
     done() {
       let d = null;
-      try { d = JSON.parse(storageGet(DONE_KEY) || '{}'); } catch (e) { d = null; }
-      return (d && typeof d === 'object' && !Array.isArray(d)) ? d : {};
+      try { d = JSON.parse(storageGet('done') || '{}'); } catch (e) { d = null; }
+      if (!d || typeof d !== 'object' || Array.isArray(d)) d = {};
+      for (const [key, value] of Object.entries(report.pendingDone)) {
+        if (!d[key] || value.stars >= d[key].stars) d[key] = value;
+      }
+      return d;
     },
     markDone(setId, summary) {
       if (!report.active || !setId) return;
@@ -151,7 +183,8 @@
       const stars = typeof summary.stars === 'number' ? summary.stars : 0;
       if (stars < (prev.stars || 0)) return;          // schlechtere Runde verdrängt den besseren Stand nicht
       d[setId] = { stars, correct: summary.correct, total: summary.total, ts: Math.floor(Date.now() / 1000) };
-      storageSet(DONE_KEY, JSON.stringify(d));
+      report.pendingDone[setId] = d[setId];
+      storageSet('done', d);
       if (report.kind === 'einzeln') report._putDone(d);
     },
     _syncDone() {
@@ -159,10 +192,10 @@
       if (Object.keys(d).length) report._putDone(d);
     },
     async _putDone(d) {
-      if (!report.active || !g.fetch) return;
+      if (!report.active || !g.fetch || !report.material) return;
       try {
-        await g.fetch(report.endpoint.replace(/\/api\/events\/?$/, '/api/userstorage'), {
-          method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Code': report.code },
+        await g.fetch(g.location.origin + '/api/userstorage', {
+          method: 'PUT', redirect: 'error', headers: { 'Content-Type': 'application/json', 'X-Code': report.code },
           body: JSON.stringify({ key: 'done', value: d }) });
       } catch (e) { /* offline: lokaler Stand bleibt, nächster Sync holt es nach */ }
     },
@@ -173,7 +206,7 @@
       report.queue.push({ v: 1, id: 'e' + Date.now().toString(36) + Math.floor(Math.random() * 1e9).toString(36),
         ts: Math.floor(Date.now() / 1000), type: type, set: p.set, stunde: p.stunde, data: data });
       if (report.queue.length > MAX_QUEUE) report.queue.splice(0, report.queue.length - MAX_QUEUE);
-      storageSet(QUEUE_KEY, JSON.stringify(report.queue));
+      storageSet('queue', report.queue);
       report._schedule();
     },
     _schedule() {
@@ -181,17 +214,24 @@
       report._timer = g.setTimeout(() => { report._timer = null; report.flush(); }, FLUSH_MS);
     },
     async flush() {
+      await report.ready;
       if (!report.active || !report.queue || !report.queue.length || report.sending) return;
       report.sending = true;
       try {
         while (report.queue.length) {
           const batch = report.queue.slice(0, BATCH);
-          const res = await g.fetch(report.endpoint, { method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Code': report.code },
-            body: JSON.stringify({ events: batch }) });
-          if (!res || !res.ok) break;                              // offline/Fehler: Queue bleibt stehen
-          report.queue.splice(0, batch.length);
-          storageSet(QUEUE_KEY, JSON.stringify(report.queue));
+          const receipts = await LA.transportWeb.sendBatch(report.endpoint, { 'X-Code': report.code }, batch);
+          if (!receipts) break;
+          const rejected = batch.filter((event, index) => receipts[index] === 'rejected');
+          if (rejected.length) {
+            const previous = JSON.parse(storageGet('rejected') || '[]');
+            if (!report.scope) break;
+            g.localStorage.setItem(report.scope + 'rejected', JSON.stringify(previous.concat(rejected).slice(-MAX_QUEUE)));
+            g.console.warn('Nicht angenommene Lernereignisse lokal zurückgestellt:', rejected.length);
+          }
+          const sent = new Set(batch);
+          report.queue = report.queue.filter(event => !sent.has(event));
+          storageSet('queue', report.queue);
         }
       } catch (e) { /* offline: nächster Versuch bei „online"/pagehide/Neustart */ }
       report.sending = false;
@@ -218,7 +258,7 @@
     },
     /** Feste Übung (lock) online mit Code: „Nächste Übung“ und „Zurück zu meinen Übungen“ statt App-Start. */
     resultActions({ shell, locked }) {
-      if (!locked || !(report.active && report.code)) return null;
+      if (!locked || !report.material || !(report.active && report.code)) return null;
       const h = LA.h, t = LA.t, next = report.next(), leave = () => report.leaveToMaterial(shell);
       return {
         primary: true,

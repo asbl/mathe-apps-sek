@@ -9,6 +9,24 @@ const LA = globalThis.LA;
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log('  ✔ ' + name); };
 
+test('Einbettung: nur auf Anforderung, online nur an die eigene Herkunft', () => {
+  const targets = [];
+  globalThis.parent = {postMessage(message, target) { targets.push(target); }};
+  globalThis.location = {protocol: 'https:', origin: 'https://schule.invalid'};
+  try {
+    assert.strictEqual(LA.embed.post({}), false);
+    LA.embed.params.embed = true;
+    assert.strictEqual(LA.embed.post({}), true);
+    globalThis.location = {protocol: 'file:', origin: 'null'};
+    assert.strictEqual(LA.embed.post({}), true);
+    assert.deepStrictEqual(targets, ['https://schule.invalid', '*']);
+  } finally {
+    LA.embed.params.embed = false;
+    delete globalThis.location;
+    delete globalThis.parent;
+  }
+});
+
 test('zahlwort: Liste 0–1 000 000', () => {
   const list = { 0: 'null', 1: 'eins', 7: 'sieben', 10: 'zehn', 11: 'elf', 12: 'zwölf', 13: 'dreizehn', 16: 'sechzehn', 17: 'siebzehn', 19: 'neunzehn',
     20: 'zwanzig', 21: 'einundzwanzig', 30: 'dreißig', 31: 'einunddreißig', 46: 'sechsundvierzig', 47: 'siebenundvierzig', 60: 'sechzig', 66: 'sechsundsechzig',

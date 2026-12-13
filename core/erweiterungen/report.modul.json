@@ -1,0 +1,6 @@
+{
+  "stufe": 1,
+  "braucht": {"transport.web": 1},
+  "dateien": ["erweiterungen/report.js", "erweiterungen/report.css", "erweiterungen/report.texts.json"],
+  "hooks": {"start": 1, "task": 1, "round": 1, "resultActions": 1}
+}

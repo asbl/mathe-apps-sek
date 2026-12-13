@@ -137,7 +137,23 @@ def check_manifest(app: str, m: dict) -> None:
                 raise SystemExit(f"{app}/manifest.json: Kompetenz {c['id']} nennt unbekannten Modus {mo}")
 
 
+def check_modules() -> None:
+    """Modulbeschreibungen (core/{components,erweiterungen}/<name>.modul.json): Dateien und benötigte Module müssen da sein.
+    Die Stufenprüfung gegen die Apps macht der Container (VERTRAEGE.md); das hier schützt den Einzelbuild der Engine."""
+    beschreibungen = sorted(CORE.glob("*/*.modul.json"))
+    namen = {p.name[: -len(".modul.json")] for p in beschreibungen}
+    for pfad in beschreibungen:
+        modul = json.loads(read(pfad))
+        for datei in modul.get("dateien", []):
+            if not (CORE / datei).is_file():
+                raise SystemExit(f"{rel(pfad)}: {datei} fehlt")
+        for name in modul.get("braucht", {}):
+            if name not in namen:
+                raise SystemExit(f"{rel(pfad)}: benötigtes Modul {name} fehlt")
+
+
 def build_html(app: str, scorm: bool) -> tuple[dict, str]:
+    check_modules()
     adir = app_dir(app)
     manifest = json.loads(read(adir / "manifest.json"))
     check_manifest(app, manifest)
