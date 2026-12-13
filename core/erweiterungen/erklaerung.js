@@ -159,7 +159,7 @@
     feedback({ shell, res }) {
       const code = res && res.check && res.check.errorCode, hit = forError(code, res.task && res.task.mode);
       if (!hit) return null;
-      return [{ label: t('erk.why'), icon: 'info', cls: 'erk-why', onclick: () => erk.open(hit.meta.id, { shell, from: 'task', start: hit.step }) }];
+      return [{ label: t('erk.why'), icon: 'info', cls: 'erk-why', inline: true, onclick: () => erk.open(hit.meta.id, { shell, from: 'task', start: hit.step }) }];
     }
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

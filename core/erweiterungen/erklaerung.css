@@ -36,6 +36,6 @@
   .erk-foot{ justify-content:space-between; }
   .erk-next{ min-width:0; padding:.35rem .8rem; }
 }
-/* Knopf „Erklärung ansehen“ in der Rückmeldung: knapp, damit die Sprechblase nicht wächst */
-.bubble-actions:has(> .erk-why){ margin-top:.25rem; }
-.bubble-actions .erk-why{ min-height:48px; padding:.15rem .8rem; }
+/* Knopf „Erklärung ansehen“ in der Rückmeldung: Symbolknopf in der Textzeile der Blase (inline), damit die Blase nicht höher wird und der Arbeitsbereich nicht überläuft */
+.bubble.has-inline .bubble-text{ flex:1 1 auto; min-width:0; }
+.bubble-row .erk-why{ margin:0 0 0 .3rem; background:var(--accent-soft); border:.1rem solid var(--line); }
