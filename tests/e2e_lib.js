@@ -107,12 +107,14 @@ async function layoutIssues(page) {
 let shotNo = 0;
 async function shotAll(page, label) {
   await page.waitForTimeout(260);                            // Einblend-Animationen abwarten (die Sprechblase wächst kurz)
+  await page.evaluate(() => (document.fonts && document.fonts.ready) || Promise.resolve());   // Webfont geladen, sonst misst man mit Fallback-Metriken (CI: andere Texthöhen)
   if (!args.includes('--shots')) { const issues = await layoutIssues(page); ok(!issues.length, 'Layout ' + label + ' (1024×768): ' + issues.join('; ')); return; }
   const orig = page.viewportSize();
   shotNo++;
   for (const [name, [w, h]] of Object.entries(SIZES)) {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForTimeout(120);
+    await page.evaluate(() => (document.fonts && document.fonts.ready) || Promise.resolve());
     const issues = await layoutIssues(page);
     ok(!issues.length, 'Layout ' + label + ' ' + w + '×' + h + ': ' + issues.join('; '));
     await page.screenshot({ path: path.join(SHOTS, String(shotNo).padStart(2, '0') + '_' + label + '_' + name + '.png') });
