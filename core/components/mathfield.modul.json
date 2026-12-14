@@ -1,0 +1,6 @@
+{
+  "stufe": 1,
+  "dateien": ["components/mathfield.js", "components/mathfield.css"],
+  "hooks": {},
+  "platzKB": 500
+}
