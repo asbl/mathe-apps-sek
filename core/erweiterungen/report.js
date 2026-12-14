@@ -15,9 +15,11 @@
    Schülercodes (kind='einzeln' aus /api/whoami) zusätzlich als PUT /api/userstorage an den
    Server. Bei Klassencodes antwortet der Server dort mit 403 — der Stand bleibt gerätelokal.
 
-   Queue in localStorage (max. 5000, älteste werden verworfen), Batchversand alle 2 s,
-   Nachsenden bei „online" und als Beacon bei pagehide. Der Server dedupliziert über die
-   Event-IDs (id), weil ein Beacon nicht bestätigt wird. */
+   Queue in localStorage (max. 5000, älteste werden verworfen), Batchversand alle 2 s.
+   Netzfehler-Resilienz: bei offline (navigator.onLine === false) oder fehlgeschlagenem Batch
+   Retry mit exponentiellem Backoff (2 s → 60 s), außerdem Nachsenden bei „online“ und als
+   Beacon bei pagehide. Der Server dedupliziert über die Event-IDs (id), weil ein Beacon nicht
+   bestätigt wird. */
 (function (g) {
   'use strict';
   const LA = g.LA = g.LA || {};
@@ -213,12 +215,20 @@
       if (report._timer || !g.setTimeout) return;
       report._timer = g.setTimeout(() => { report._timer = null; report.flush(); }, FLUSH_MS);
     },
+    /** Netzfehler: Retry mit exponentiellem Backoff (2 s → … → 60 s), zusätzlich „online"/pagehide/Neustart. */
+    _retryLater() {
+      if (!g.setTimeout) return;
+      report._backoff = Math.min((report._backoff || FLUSH_MS) * 2, 60000);
+      if (report._timer) return;
+      report._timer = g.setTimeout(() => { report._timer = null; report.flush(); }, report._backoff);
+    },
     async flush() {
       await report.ready;
       if (!report.active || !report.queue || !report.queue.length || report.sending) return;
       report.sending = true;
       try {
         while (report.queue.length) {
+          if (g.navigator && g.navigator.onLine === false) break;      // offline: auf „online“ warten
           const batch = report.queue.slice(0, BATCH);
           const receipts = await LA.transportWeb.sendBatch(report.endpoint, { 'X-Code': report.code }, batch);
           if (!receipts) break;
@@ -232,9 +242,11 @@
           const sent = new Set(batch);
           report.queue = report.queue.filter(event => !sent.has(event));
           storageSet('queue', report.queue);
+          report._backoff = 0;                                          // Erfolg: Backoff zurücksetzen
         }
-      } catch (e) { /* offline: nächster Versuch bei „online"/pagehide/Neustart */ }
+      } catch (e) { /* offline: nächster Versuch per Backoff/„online"/pagehide/Neustart */ }
       report.sending = false;
+      if (report.queue && report.queue.length) report._retryLater();
     },
     /** pagehide: sendBeacon erlaubt keine Header — der Code steht im Body, nie in der URL. */
     _beacon() {

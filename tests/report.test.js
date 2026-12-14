@@ -40,6 +40,7 @@ function setupEnv({ hash = '', search = '?set=s1&stunde=2026-12-03', protocol = 
   LA.report.kind = null;
   if (LA.report._timer) { clearTimeout(LA.report._timer); }
   LA.report._timer = null;
+  LA.report._backoff = 0;
   return () => {
     for (const k of Object.keys(saved)) {
       if (saved[k] === undefined) delete globalThis[k];
@@ -173,6 +174,53 @@ test('report: fehlgeschlagenes flush behält die Queue, nächster Aufruf sendet 
   await LA.report.flush();
   assert.strictEqual(LA.report.queue.length, 0);
   assert.strictEqual(posts.length, 2);
+  teardown();
+});
+
+test('report: Netzfehler plant Retry mit Backoff, Erfolg setzt Backoff zurück', async () => {
+  let fail = true;
+  const posts = [];
+  const teardown = setupEnv({ hash: '#code=ABCD-EFGH', fetchImpl: async (url, opts) => {
+    if (url.indexOf('/api/events') >= 0) { posts.push(opts); if (fail) throw new Error('offline'); }
+    return { ok: true, json: async () => ({ receipts: ['accepted'] }) };
+  } });
+  LA.report.init();
+  LA.report.task({ t: 2 });
+  await LA.report.flush();
+  assert.strictEqual(LA.report.queue.length, 1, 'Queue bleibt bei Netzfehler erhalten');
+  assert.strictEqual(posts.length, 1);
+  assert.ok(LA.report._timer, 'Retry-Timer ist geplant');
+  assert.strictEqual(LA.report._backoff, 4000, 'Backoff verdoppelt (2 s -> 4 s)');
+  if (LA.report._timer) clearTimeout(LA.report._timer);
+  LA.report._timer = null;
+  fail = false;
+  await LA.report.flush();
+  assert.strictEqual(LA.report.queue.length, 0, 'Retry sendet erfolgreich');
+  assert.strictEqual(posts.length, 2);
+  assert.strictEqual(LA.report._backoff, 0, 'Backoff nach Erfolg zurückgesetzt');
+  assert.ok(!LA.report._timer, 'kein Retry bei leerer Queue');
+  teardown();
+});
+
+test('report: navigator.onLine === false verhindert Versand, Queue bleibt lokal', async () => {
+  const posts = [];
+  const teardown = setupEnv({ hash: '#code=ABCD-EFGH', fetchImpl: async (url, opts) => {
+    if (url.indexOf('/api/events') >= 0) posts.push(opts);
+    return { ok: true, json: async () => ({ receipts: ['accepted'] }) };
+  } });
+  Object.defineProperty(globalThis.navigator, 'onLine', { value: false, configurable: true });
+  LA.report.init();
+  LA.report.task({ t: 5 });
+  await LA.report.flush();
+  assert.strictEqual(posts.length, 0, 'offline: kein Request');
+  assert.strictEqual(LA.report.queue.length, 1, 'Event bleibt in der lokalen Queue');
+  assert.ok(LA.report._timer, 'Retry geplant (kommt bei „online“ oder nächstem Timer)');
+  Object.defineProperty(globalThis.navigator, 'onLine', { value: true, configurable: true });
+  if (LA.report._timer) clearTimeout(LA.report._timer);
+  LA.report._timer = null; LA.report._backoff = 0;
+  await LA.report.flush();
+  assert.strictEqual(posts.length, 1, 'online: Versand klappt');
+  assert.strictEqual(LA.report.queue.length, 0);
   teardown();
 });
 
