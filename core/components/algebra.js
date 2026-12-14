@@ -207,16 +207,6 @@ SOFTWARE.
         } catch (e) { return NaN; }
       };
       const f = k => { try { return toNum(diff.subs({ [variable]: k }).evaluate()); } catch (err) { return NaN; } };
-      const f0 = f(0), f1 = f(1), fm1 = f(-1);
-      if (![f0, f1, fm1].every(x => typeof x === 'number' && isFinite(x))) {
-        // nicht als Polynom auswertbar: Fallback auf CE-solve (linear)
-        try {
-          const s = e.solve(variable);
-          if (s && s.length) return { ok: true, solutions: s.map(x => ({ latex: en.serialize(x), num: numOf(x) })) };
-        } catch (err) { /* unten Fehler */ }
-        return { ok: false, error: 'unsupported' };
-      }
-      const c = f0, b = (f1 - fm1) / 2, a = f1 - c - b;   // a x^2 + b x + c
       const near = (x, y) => Math.abs(x - y) < 1e-9;
       const frac = n => {           // rationale Zahl als { p, q } mit ggT
         const den = 1000000, p = Math.round(n * den);
@@ -231,6 +221,83 @@ SOFTWARE.
         return '\\frac{' + r.p + '}{' + r.q + '}';
       };
       const numOf = latexExpr => { try { const v = en.parse(latexExpr).evaluate(); return typeof v.json === 'number' ? v.json : NaN; } catch (e) { return NaN; } };
+      // Grad des Polynoms in `variable` (kanonische Form)
+      const maxPow = (j, v, cur) => {
+        if (!Array.isArray(j)) return j === v ? Math.max(cur, 1) : cur;
+        if (j[0] === 'Power' && j[1] === v && typeof j[2] === 'number') return Math.max(cur, j[2]);
+        if (j[0] === 'Square' && j[1] === v) return Math.max(cur, 2);
+        let m = cur;
+        for (let i = 1; i < j.length; i++) m = maxPow(j[i], v, m);
+        return m;
+      };
+      const grad = maxPow(diff.json, variable, 0);
+      const werte = [f(0), f(1), f(-1), f(2), f(-2), f(3), f(-3)];
+      if (!werte.every(x => typeof x === 'number' && isFinite(x))) {
+        // nicht als Polynom auswertbar: Fallback auf CE-solve (linear)
+        try {
+          const s = e.solve(variable);
+          if (s && s.length) return { ok: true, solutions: s.map(x => ({ latex: en.serialize(x), num: numOf(x) })) };
+        } catch (err) { /* unten Fehler */ }
+        return { ok: false, error: 'unsupported' };
+      }
+      const f0 = werte[0], f1 = werte[1], fm1 = werte[2], f2 = werte[3], fm2 = werte[4], f3 = werte[5], fm3 = werte[6];
+      // reine Potenzgleichung c1 * x^grad + c0 = 0 (x^n = a)
+      if (grad >= 2) {
+        const c1 = f1 - f0;
+        const rein = near(c1, 0) ? near(f2 - f0, 0) && near(f3 - f0, 0) && grad === 0
+          : near(f2 - f0, c1 * Math.pow(2, grad)) && near(f3 - f0, c1 * Math.pow(3, grad)) && near(fm1 - f0, c1 * Math.pow(-1, grad));
+        if (rein && !near(c1, 0)) {
+          const r = -f0 / c1;                       // x^grad = r
+          const sols = [];
+          if (grad % 2 === 1) {
+            const x = Math.sign(r) * Math.pow(Math.abs(r), 1 / grad);
+            sols.push({ latex: fmtNum(x), num: x });
+          } else if (r > 1e-9) {
+            const w = Math.pow(r, 1 / grad);
+            sols.push({ latex: fmtNum(-w), num: -w }, { latex: fmtNum(w), num: w });
+          } else if (near(r, 0)) sols.push({ latex: '0', num: 0 });
+          // r < 0, grad gerade: keine reelle Lösung
+          return { ok: true, solutions: sols.sort((p, q) => p.num - q.num) };
+        }
+      }
+      // Potenzgleichung mit nur geraden Potenzen, Grad 4: Substitution z = x^2
+      const nurGerade = near(f1, fm1) && near(f2, fm2) && near(f3, fm3);
+      if (grad === 4 && nurGerade) {
+        // f(x) = c0 + c2 x^2 + c4 x^4 aus f(0), f(1), f(2)
+        const c0 = f0;
+        const c4 = ((f2 - f0) - 4 * (f1 - f0)) / 12;
+        const c2 = (f1 - f0) - c4;
+        // quadratisch in z: c4 z^2 + c2 z + c0 = 0
+        const zs = [];
+        if (near(c4, 0)) { if (!near(c2, 0)) zs.push(-c0 / c2); }
+        else {
+          const disk = c2 * c2 - 4 * c4 * c0;
+          if (disk >= -1e-9) {
+            const w = Math.sqrt(Math.max(0, disk));
+            if (near(disk, 0)) zs.push(-c2 / (2 * c4));
+            else zs.push((-c2 - w) / (2 * c4), (-c2 + w) / (2 * c4));
+          }
+        }
+        const sols = [];
+        for (const z of zs) {
+          if (z < -1e-9) continue;                       // z < 0: keine reelle Wurzel
+          if (near(z, 0)) { sols.push({ latex: '0', num: 0 }); continue; }
+          const w = Math.sqrt(z);
+          sols.push({ latex: fmtNum(-w), num: -w }, { latex: fmtNum(w), num: w });
+        }
+        const uniq = [];
+        for (const s of sols) if (!uniq.some(u => Math.abs(u.num - s.num) < 1e-9)) uniq.push(s);
+        return { ok: true, solutions: uniq.sort((p, q) => p.num - q.num) };
+      }
+      if (grad > 2) {
+        try {
+          const s = e.solve(variable);
+          if (s && s.length) return { ok: true, solutions: s.map(x => ({ latex: en.serialize(x), num: numOf(x) })) };
+        } catch (err) { /* unten Fehler */ }
+        return { ok: false, error: 'unsupported' };
+      }
+      // Grad <= 2: a x^2 + b x + c aus f(0), f(1), f(-1)
+      const c = f0, b = (f1 - fm1) / 2, a = f1 - c - b;
       if (near(a, 0)) {
         if (near(b, 0)) return near(c, 0) ? { ok: true, solutions: [], all: true } : { ok: false, error: 'no-solution' };
         const x = -c / b;

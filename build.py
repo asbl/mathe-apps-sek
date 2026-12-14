@@ -150,6 +150,9 @@ def check_modules() -> None:
         for name in modul.get("braucht", {}):
             if name not in namen:
                 raise SystemExit(f"{rel(pfad)}: benötigtes Modul {name} fehlt")
+        platz = modul.get("platzKB")
+        if platz is not None and (type(platz) is not int or platz < 0):
+            raise SystemExit(f"{rel(pfad)}: platzKB muss eine ganze Zahl >= 0 sein (zusätzliches Größenkontingent für dist, siehe tests/check_dist.py)")
 
 
 def build_html(app: str, scorm: bool) -> tuple[dict, str]:

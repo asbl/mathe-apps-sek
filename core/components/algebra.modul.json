@@ -1,5 +1,6 @@
 {
   "stufe": 1,
   "dateien": ["components/algebra.js"],
-  "hooks": {}
+  "hooks": {},
+  "platzKB": 400
 }
