@@ -1,0 +1,11 @@
+grundschul-engine/main 83721bf → 8cfbcd2, 4 Dateien:
+09b42bd e2e_lib: vor der Layout-Messung auf document.fonts.ready warten (font-display:swap – sonst misst man in der CI mit Fallback-Font und falschen Texthoehen)
+98134fa CODEOWNERS: @asbl überall, @Bingenberger für core/ und build.py
+930468c E2E: Vorschaubild-Test akzeptiert Kürzel-Platzhalter ohne Bild; SCORM-Restore nach Reload robust abwarten (CI-Flake)
+Performing three-way merge...
+Applied patch to '.github/CODEOWNERS' cleanly.
+Applied patch to 'tests/e2e_index.js' cleanly.
+Applied patch to 'tests/e2e_lib.js' cleanly.
+Applied patch to 'tests/e2e_z0_demo.js' cleanly.
+
+Übernommen. Prüfen mit: ./test.sh
