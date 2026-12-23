@@ -43,6 +43,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           git push -f origin original-abgleich
-          gh pr view original-abgleich >/dev/null 2>&1 || gh pr create --base main --head original-abgleich \
+          # „gh pr view“ findet auch bereits gemergte PRs dieses Zweigs, daher gezielt nach offenen fragen
+          offen=$(gh pr list --head original-abgleich --state open --json number --jq length)
+          [ "$offen" != "0" ] || gh pr create --base main --head original-abgleich \
             --title "Original übernehmen ($(git rev-parse --short upstream/main))" \
             --body "$(printf 'Automatischer Abgleich mit Bingenberger/mathe_lernapps (pin-basiert, Stand in ORIGINAL).\n\n```\n%s\n```\n\nVor dem Mergen die Tests laufen lassen (Actions → Tests → Run workflow auf diesem Zweig). Änderungen an Apps übernimmt die App-Sammlung (asbl/mathe-apps-apps) mit ihrem eigenen Abgleich.' "$(cat merge.log)")"
