@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-24.04      # Playwright 1.58 unterstützt ubuntu-latest (26.04) noch nicht
+    runs-on: ubuntu-24.04      # feste Version, damit sich die Testumgebung nicht von selbst ändert
     env:
       LA_APPS: ${{ github.workspace }}/sammlung/apps/grundschule/apps:${{ github.workspace }}/sammlung/apps/sek/apps:${{ github.workspace }}/apps
       PW_PATH: ${{ github.workspace }}/node_modules/playwright
