@@ -9,7 +9,9 @@
 > | `core/ext.js` | Erweiterungen: Haken für Start, Aufgabe, Runde, Ergebnisseite – PR-Kandidat fürs Original |
 > | `core/erweiterungen/erklaerung.js` | Erklärungen zum Durchklicken mit Vorlesen: Manifest `erklaerungen`, Inhalt in `LA.app.explanations`; Knopf „Erklärungen“ im Start, „Erklärung ansehen“ bei passendem Fehlercode, `?erklaerung=<id>&schritt=<n>` (Beispiel: C8) |
 > | `core/erweiterungen/report.js` | Meldung an material.it-teaching.de, Häkchen je Übungsset, „Nächste Übung“ (`docs/report-online-material.md`) |
+> | `build.py`, Manifest `teile` | Eine App bindet Übungen anderer Apps ein (`LA.teile[<ordner>] = { app, texts }`), z. B. für einen gemischten Test (S12) |
 > | `core/components/plot.js` | Koordinatensystem mit Funktionsgraphen (C12) |
+> | `core/components/uebung.js` | Baustein für Übungs-Apps mit erzeugten Aufgaben (S1–S11): Aufgabe beschreiben, Eingaben für Brüche und negative Zahlen, Formelsatz, Zeichnungen |
 >
 > Die Grundschul-Engine wird wöchentlich per pin-basiertem Patch übernommen (`.github/workflows/grundschul-engine.yml`, Stand in `GRUNDSCHUL-ENGINE`). Allgemeine Verbesserungen
 > zuerst als PR ans Original bzw. an die Grundschul-Engine, Sek-Spezifisches hier.
