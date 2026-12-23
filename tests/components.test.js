@@ -1,26 +1,15 @@
 /* Tests der optionalen Komponenten-Module (ohne Browser): node tests/components.test.js
-   Lädt algebra.js (Compute Engine, vendoriert) und mathfield.js (MathLive, vendoriert, mit DOM-Stubs)
-   und prüft die Wrapper-APIs LA.algebra / LA.mathfield direkt. */
+   Lädt algebra.js (Compute Engine, vendoriert), mathtasten.js und mathfield.js (MathLive, vendoriert)
+   und prüft die Wrapper-APIs direkt. Bedienung und Anzeige prüfen die Browser-Tests der Apps (s16–s18). */
 'use strict';
 const assert = require('assert');
 const path = require('path');
 const core = f => require(path.join(__dirname, '..', 'core', f));
 
-// minimale DOM-Stubs, damit die vendorierte MathLive-Bibliothek unter Node lädt
-globalThis.window = globalThis;
-globalThis.document = {
-  createElement: () => ({ style: {}, setAttribute() {}, appendChild() {} }),
-  createElementNS: () => ({ style: {}, setAttribute() {}, appendChild() {} }),
-  head: { appendChild() {} },
-  addEventListener() {}
-};
-try { Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'node' }, configurable: true }); } catch (e) { /* Node hat navigator schon */ }
-globalThis.HTMLElement = class {};
-globalThis.customElements = { define() {}, get() { return undefined; } };
-
 globalThis.LA_DATA = { manifest: {}, texts: require('../core/texts.json'), assets: { mascots: {}, icons: {} }, build: {} };
 ['base.js', 'rng.js', 'speech.js', 'storage.js', 'profiles.js', 'log.js', 'engine.js', 'inputs.js'].forEach(core);
 core('components/algebra.js');
+core('components/mathtasten.js');
 core('components/mathfield.js');
 const LA = globalThis.LA;
 
@@ -29,8 +18,8 @@ const test = (name, fn) => { fn(); n++; console.log('  ✔ ' + name); };
 
 test('Module geladen und als verfügbar gemeldet', () => {
   assert.ok(LA.algebra && LA.algebra.available, 'algebra.available');
-  assert.ok(LA.mathfield && LA.mathfield.available, 'mathfield.available');
-  assert.ok(LA.mathfield.ML, 'MathLive-Bibliothek erreichbar');
+  assert.ok(LA.mathfield && !LA.mathfield.available, 'mathfield: unter Node ohne Bibliothek, canon() geht');
+  assert.ok(LA.MathTasten && LA.inputs.loesungen && LA.inputs.mathfield, 'Eingaben registriert');
 });
 
 test('algebra.parse/diagnose: LaTeX und Plain-Text, Fehlerfälle', () => {
@@ -53,6 +42,30 @@ test('algebra.latex/simplify/equivalent: kanonisch und semantisch', () => {
   assert.strictEqual(A.equivalent('x^2-4', '(x-2)(x+2)'), true);
 });
 
+test('algebra.equivalent: gleichwertige Oberstufen-Antworten werden erkannt', () => {
+  for (const [a, b] of [
+    ['0,5x', '\\frac{1}{2}x'], ['0{,}5x', '\\frac12x'], ['7x-14', '7(x-2)'], ['(x-3)^2(x+6)', 'x^3-27x+54'],
+    ['\\frac{3}{4}x^2-3x', '\\frac{3x^2-12x}{4}'], ['xe^{-ax^2}', 'e^{-ax^2}\\cdot x'], ['2\\cdot x', '2x'],
+    ['e^{-ax^2}(1-2ax^2)', 'e^{-ax^2}-2ax^2e^{-ax^2}'], ['e^{2x}', '(e^x)^2'], ['2\\ln(\\frac{1}{2})', '-2\\ln(2)'],
+    ['\\sqrt{8}', '2\\sqrt{2}'], ['\\sin(x)^2+\\cos(x)^2', '1'], ['2\\cos(2x)', '2\\cos(x)^2-2\\sin(x)^2'],
+    ['\\left(x+1\\right)^2', 'x^2+2x+1'], ['\\frac34x^2-3x', '0,75x^2-3x'],
+    // getippte Schreibweise
+    ['e^(2x)', 'e^{2x}'], ['3/4x^2-3x', '\\frac{3}{4}x^2-3x'], ['x*e^(-x)', 'xe^{-x}'], ['ln(2)', '\\ln(2)'], ['2ln(x)', '2\\ln(x)'],
+    ['sqrt(8)', '\\sqrt{8}'], ['x²−4', '(x-2)(x+2)'], ['2·x', '2x'],
+    // Gleichungen mit zwei Variablen
+    ['y=9x-52', '9x-y=52'], ['y=9x-52', '2y+104=18x']
+  ]) assert.strictEqual(LA.algebra.equivalent(a, b), true, a + ' = ' + b);
+});
+
+test('algebra.equivalent: falsche und unlesbare Antworten werden abgelehnt', () => {
+  for (const [a, b] of [
+    ['7x-13', '7(x-2)'], ['kx', '3x'], ['\\frac{1}{3}x^3+C', '\\frac{1}{3}x^3'], ['e^{-ax^2}(1-2ax)', 'e^{-ax^2}-2ax^2e^{-ax^2}'],
+    ['e^{2x}', 'e^x'], ['2\\ln(\\frac{1}{2})', '\\ln(5)'], ['\\ln(x^2)', '2\\ln(x)'], ['\\sqrt{x^2}', 'x'], ['f(x)', '3x'],
+    ['x+1)', 'x+2'], ['e^(2x', 'e^{2x}'], ['', '0'], ['\\sqrt{-x}', '\\ln(-x)'], ['3/(4x)', '\\frac{3}{4}x'], ['0,33', '\\frac{1}{3}'],
+    ['y=9x-52', 'y=9x+52'], ['y=2x+1', 'y=3x'], ['9x-52', 'y=9x-52']
+  ]) assert.strictEqual(LA.algebra.equivalent(a, b), false, a + ' ≠ ' + b);
+});
+
 test('algebra.solve: linear, quadratisch, Potenzgleichungen, biquadratisch', () => {
   const solve = eq => {
     const s = LA.algebra.solve(eq, 'x');
@@ -69,13 +82,36 @@ test('algebra.solve: linear, quadratisch, Potenzgleichungen, biquadratisch', () 
   assert.deepStrictEqual(solve('2x^2=8'), [-2, 2]);
 });
 
-test('mathfield: kanonisches LaTeX (AST-Roundtrip)', () => {
-  const ML = LA.mathfield.ML;
-  const canon = s => String(ML.astToLatex(ML.latexToAST(s))).replace(/\s+/g, '');
-  assert.strictEqual(canon('2x + 5'), canon('2x+5'));
-  assert.strictEqual(canon('x^2-4'), canon('x^2 - 4'));
-  assert.notStrictEqual(canon('2x+5'), canon('2x+6'));
-  assert.notStrictEqual(canon('2x+5'), canon('x2+5'));             // 2x vs. x·2? nein: verschieden
+test('mathfield.canon: gleiche Formel in verschiedenen Schreibweisen', () => {
+  const c = LA.mathfield.canon;
+  for (const [a, b] of [['2x + 5', '2x+5'], ['\\frac34x', '\\frac{3}{4}x'], ['\\frac{1}2', '\\frac12'], ['x^2', 'x^{2}'], ['2\\cdot5', '2 \\cdot 5'],
+    ['2*5', '2\\cdot5'], ['\\left(x+1\\right)', '(x+1)'], ['0{,}5x', '0,5x'], ['\\sqrt2', '\\sqrt{2}'], ['2\\cdot x', '2\\cdot  x']]) assert.strictEqual(c(a), c(b), a + ' = ' + b);
+  for (const [a, b] of [['2x+5', '2x+6'], ['2x+5', 'x2+5'], ['2x+3', '3+2x'], ['x^2', 'x2'], ['x^{12}', 'x^12'], ['2x', '2\\cdot x']]) assert.notStrictEqual(c(a), c(b), a + ' ≠ ' + b);
+  assert.strictEqual(c(''), null);
+});
+
+test('algebra liest, was das Mathfield liefert', () => {
+  for (const [a, b] of [['\\frac34x^2-3x', '3/4x^2-3x'], ['2\\cdot x', '2x'], ['e^{\\left(2x\\right)}', 'e^{2x}'], ['\\sqrt{\\left(8\\right)}', '\\sqrt8'], ['x^{2}+1', 'x^2+1'],
+    ['\\ln\\left(x\\right)', '\\ln x']]) assert.strictEqual(LA.algebra.equivalent(a, b), true, a + ' = ' + b);
+});
+
+test('mathtasten: Tastensätze', () => {
+  const w = LA.MathTasten.auswahl;
+  assert.deepStrictEqual(w({ satz: 'zahl', ohne: ['pm'] }).slice(8), ['1', '2', '3', 'komma', '0']);
+  const t = w({ satz: 'term', dazu: ['ehoch', 'x'], ohne: ['gleich'] });
+  assert.strictEqual(t.filter(n => n === 'x').length, 1);          // keine doppelten Tasten
+  assert.ok(t.indexOf('ehoch') < t.indexOf('links') && !t.includes('gleich'));
+  assert.throws(() => w({ satz: 'zahl', dazu: ['gibtsnicht'] }));
+});
+
+test('loesungen: Tippen in einer Zahlenlücke', () => {
+  const tippe = folge => folge.split(' ').reduce(LA.inputs.loesungen.tippe, '');
+  assert.strictEqual(tippe('4 minus'), '−4');                       // Vorzeichen auch nachträglich
+  assert.strictEqual(tippe('minus 4 minus'), '4');
+  assert.strictEqual(tippe('minus 4 pm'), '±4');
+  assert.strictEqual(tippe('komma 0 komma 5 komma'), '0,5');
+  assert.strictEqual(tippe('0 7'), '7');
+  assert.strictEqual(tippe('1 2 del'), '1');
 });
 
 console.log(n + ' Tests bestanden');

@@ -2,5 +2,6 @@
   "stufe": 1,
   "dateien": ["components/mathfield.js", "components/mathfield.css"],
   "hooks": {},
-  "platzKB": 500
+  "braucht": {"mathtasten": 1},
+  "platzKB": 1000
 }

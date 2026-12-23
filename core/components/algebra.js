@@ -4,7 +4,9 @@
      LA.algebra.available          true, wenn die Bibliothek geladen ist
      LA.algebra.parse(input)       LaTeX/Plain-Text -> { ok, expr, error }  (error: 'empty' | 'syntax')
      LA.algebra.latex(exprOrInput)  -> LaTeX-String (Ausdruck oder roher Text)
-     LA.algebra.equivalent(a, b)    semantische Gleichheit zweier Ausdrücke (z. B. 2(x+3) = 2x+6)
+     LA.algebra.equivalent(a, b)    semantische Gleichheit zweier Ausdrücke (z. B. 2(x+3) = 2x+6) durch Einsetzen von
+                                   Zahlen, ersatzweise symbolisch; Gleichungen über Lösungsmenge bzw. konstanten Faktor
+     LA.algebra.numericEqual(a, b) true | false | null (nicht entscheidbar) – nur durch Einsetzen
      LA.algebra.simplify(input)    -> LaTeX des vereinfachten Ausdrucks oder null
      LA.algebra.solve(eq, var)      Gleichung lösen -> { ok, solutions: [{ latex, num }], error? }
                                    (linear und quadratisch; num = Gleitkommawert, falls endlich)
@@ -16,7 +18,7 @@
    Lizenztexte: siehe Ende dieser Datei. Quelle: npm-Pakete @cortex-js/compute-engine@0.19.0.
    Die Bibliothek arbeitet offline; im Quelltext sind keine Netz-URLs (check_dist.py). */
 
-/* ===== vendor: @cortex-js/compute-engine@0.19.0 (MIT) ===== */
+/* ===== vendor: @cortex-js/compute-engine@0.19.0 ===== */
 /** CortexJS Compute Engine 0.19.0 */
     (function(global,factory){typeof exports === 'object' && typeof module !== 'undefined' ? factory(exports) : typeof define === 'function' && define.amd ? define(['exports'],factory):(global = typeof globalThis !== 'undefined' ? globalThis : global || self, factory(global.ComputeEngine = {}));})(this, (function (exports) { 'use strict';
 var ComputeEngine=(()=>{var Ja=Object.create;var Ki=Object.defineProperty;var Wa=Object.getOwnPropertyDescriptor;var Ya=Object.getOwnPropertyNames;var Qa=Object.getPrototypeOf,Xa=Object.prototype.hasOwnProperty;var Ka=(e,n)=>()=>(n||e((n={exports:{}}).exports,n),n.exports),eu=(e,n)=>{for(var i in n)Ki(e,i,{get:n[i],enumerable:!0})},vo=(e,n,i,t)=>{if(n&&typeof n=="object"||typeof n=="function")for(let r of Ya(n))!Xa.call(e,r)&&r!==i&&Ki(e,r,{get:()=>n[r],enumerable:!(t=Wa(n,r))||t.enumerable});return e};var le=(e,n,i)=>(i=e!=null?Ja(Qa(e)):{},vo(n||!e||!e.__esModule?Ki(i,"default",{value:e,enumerable:!0}):i,e)),nu=e=>vo(Ki({},"__esModule",{value:!0}),e);var ae=Ka((fr,No)=>{(function(e){"use strict";var n=Math.cosh||function(l){return Math.abs(l)<1e-9?1-l:(Math.exp(l)+Math.exp(-l))*.5},i=Math.sinh||function(l){return Math.abs(l)<1e-9?l:(Math.exp(l)-Math.exp(-l))*.5},t=function(l){var f=Math.PI/4;if(-f>l||l>f)return Math.cos(l)-1;var d=l*l;return d*(d*(d*(d*(d*(d*(d*(d/20922789888e3-1/87178291200)+1/479001600)-1/3628800)+1/40320)-1/720)+1/24)-1/2)},r=function(l,f){var d=Math.abs(l),c=Math.abs(f);return d<3e3&&c<3e3?Math.sqrt(d*d+c*c):(d<c?(d=c,c=l/f):c=f/l,d*Math.sqrt(1+c*c))},o=function(){throw SyntaxError("Invalid Param")};function s(l,f){var d=Math.abs(l),c=Math.abs(f);return l===0?Math.log(c):f===0?Math.log(d):d<3e3&&c<3e3?Math.log(l*l+f*f)*.5:(l=l/2,f=f/2,.5*Math.log(l*l+f*f)+Math.LN2)}var a=function(l,f){var d={re:0,im:0};if(l==null)d.re=d.im=0;else if(f!==void 0)d.re=l,d.im=f;else switch(typeof l){case"object":if("im"in l&&"re"in l)d.re=l.re,d.im=l.im;else if("abs"in l&&"arg"in l){if(!Number.isFinite(l.abs)&&Number.isFinite(l.arg))return u.INFINITY;d.re=l.abs*Math.cos(l.arg),d.im=l.abs*Math.sin(l.arg)}else if("r"in l&&"phi"in l){if(!Number.isFinite(l.r)&&Number.isFinite(l.phi))return u.INFINITY;d.re=l.r*Math.cos(l.phi),d.im=l.r*Math.sin(l.phi)}else l.length===2?(d.re=l[0],d.im=l[1]):o();break;case"string":d.im=d.re=0;var c=l.match(/\d+\.?\d*e[+-]?\d+|\d+\.?\d*|\.\d+|./g),p=1,g=0;c===null&&o();for(var b=0;b<c.length;b++){var _=c[b];_===" "||_==="	"||_===`
@@ -88,7 +90,6 @@ decimal.js/decimal.mjs:
    *)
 */
 Object.assign(exports, ComputeEngine); Object.defineProperty(exports, '__esModule', { value: true });}));
-
 /* ===== Ende vendor: @cortex-js/compute-engine@0.19.0 ===== */
 
 /* ===== Lizenztexte der vendorisierten Pakete =====
@@ -131,11 +132,98 @@ SOFTWARE.
 
   const hasError = json => JSON.stringify(json).indexOf('"Error"') !== -1;
 
-  /** Roh-Eingabe normalisieren: deutsches Dezimalkomma, Leerzeichen raus */
+  /** „^(…)“ und „sqrt(…)“ in LaTeX-Gruppen umschreiben; ohne schließende Klammer bleibt der Text unverändert (→ syntax) */
+  function group(s, re, cmd) {
+    for (let guard = 0; guard < 20; guard++) {
+      const m = re.exec(s);
+      if (!m) return s;
+      const from = m.index + m[0].length;
+      let depth = 1, i = from;
+      for (; i < s.length && depth; i++) depth += s[i] === '(' ? 1 : s[i] === ')' ? -1 : 0;
+      if (depth) return s;
+      s = s.slice(0, m.index) + cmd + '{' + s.slice(from, i - 1) + '}' + s.slice(i);
+    }
+    return s;
+  }
+  /** Roh-Eingabe normalisieren: LaTeX aus dem Mathfield und getippte Schreibweise („e^(2x)“, „ln(2)“, „3/4x“, „x²“),
+      deutsches Dezimalkomma. Leerzeichen fallen weg, außer sie trennen einen Befehl vom Buchstaben („\\cdot x“). */
   function normalize(input) {
     let s = String(input == null ? '' : input).trim();
-    s = s.replace(/,(?=\d)/g, '.').replace(/\s+/g, '');
+    s = s.replace(/\u2212/g, '-').replace(/[\u00b7\u22c5*]/g, '\\cdot ').replace(/\u00b2/g, '^2').replace(/\u00b3/g, '^3');
+    s = s.replace(/\\m?(left|right)(?![a-zA-Z])/g, '').replace(/\\[,;:! ]/g, ' ');
+    s = s.replace(/\{,\}/g, ',').replace(/,\s*(?=\d)/g, '.');
+    s = s.replace(/(\\[a-zA-Z]+)\s+(?=[a-zA-Z])/g, '$1\u0000').replace(/\s+/g, '').replace(/\u0000/g, ' ');
+    s = s.replace(/(^|[^\\a-zA-Z])(\d*)(sin|cos|tan|ln|log|exp)(?=\()/g, '$1$2\\$3');
+    s = group(s, /\\?sqrt\(/, '\\sqrt');
+    s = group(s, /\^\(/, '^');
+    // getippter Zahlenbruch vor einer Variablen: 3/4x ist drei Viertel x, nicht 3/(4x)
+    s = s.replace(/(^|[^\d.}])(\d+)\/(\d+)(?=[a-zA-Z(\\])/g, '$1\\frac{$2}{$3}');
     return s;
+  }
+
+  /* ---------- Vergleich durch Einsetzen ---------- */
+  const FN = {
+    Add: a => a.reduce((x, y) => x + y, 0), Multiply: a => a.reduce((x, y) => x * y, 1), Subtract: a => a[0] - a[1],
+    Negate: a => -a[0], Divide: a => a[0] / a[1], Rational: a => a[0] / a[1], Power: a => Math.pow(a[0], a[1]),
+    Square: a => a[0] * a[0], Sqrt: a => Math.sqrt(a[0]), Root: a => Math.pow(a[0], 1 / a[1]), Exp: a => Math.exp(a[0]),
+    Ln: a => (a.length > 1 ? Math.log(a[0]) / Math.log(a[1]) : Math.log(a[0])),
+    Log: a => Math.log(a[0]) / Math.log(a.length > 1 ? a[1] : 10),
+    Sin: a => Math.sin(a[0]), Cos: a => Math.cos(a[0]), Tan: a => Math.tan(a[0]), Abs: a => Math.abs(a[0]), Delimiter: a => a[0]
+  };
+  const KONST = { ExponentialE: Math.E, e: Math.E, Pi: Math.PI, Half: 0.5 };
+  /** Wert eines Ausdrucks (MathJSON) für eine Belegung; wirft bei Unbekanntem */
+  function value(j, v) {
+    if (typeof j === 'number') return j;
+    if (j && j.num != null) return Number(j.num);
+    if (typeof j === 'string') {
+      if (Object.prototype.hasOwnProperty.call(v, j)) return v[j];
+      if (KONST[j] != null) return KONST[j];
+      throw new Error('unbekannt: ' + j);
+    }
+    if (Array.isArray(j) && FN[j[0]]) return FN[j[0]](j.slice(1).map(x => value(x, v)));
+    throw new Error('unbekannt: ' + (j && j[0]));
+  }
+  /** Variablen eines Ausdrucks (einzelne Buchstaben, auch mit Index) */
+  function variables(j, out) {
+    out = out || new Set();
+    if (typeof j === 'string' && KONST[j] == null && /^[a-zA-Z](_\w+)?$/.test(j)) out.add(j);
+    else if (Array.isArray(j)) j.slice(1).forEach(x => variables(x, out));
+    return out;
+  }
+  const near9 = (x, y) => Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(x), Math.abs(y));
+  /** Wertepaare zweier Ausdrücke an festen, „krummen“ Stellen. null: nicht auswertbar oder Definitionsbereiche verschieden */
+  function samples(p, q) {
+    const vars = [...variables(q, variables(p))], out = [], n = vars.length ? 60 : 1;
+    let s = 20261223;
+    const rnd = () => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return (s >>> 8) / 16777216; };
+    for (let i = 0; i < n; i++) {
+      const v = {};
+      for (const name of vars) v[name] = (i % 3 ? 0.05 : -3.1) + 3 * rnd();      // zwei Drittel positiv (ln, Wurzel), ein Drittel negativ
+      let x, y;
+      try { x = value(p, v); y = value(q, v); } catch (e) { return null; }
+      if (isNaN(x) !== isNaN(y)) return { differ: true, pairs: out };
+      if (isFinite(x) && isFinite(y)) out.push([x, y]);
+    }
+    return out.length >= Math.min(n, 10) ? { differ: false, pairs: out } : null;
+  }
+  /** MathJSON in der eingegebenen Form: Die kanonische Form der CE ist hier zu großzügig (√(x²) wird zu x). */
+  const raw = input => engine().parse(normalize(input), { canonical: false }).json;
+  function numericEqual(a, b) {
+    let s;
+    try { s = samples(raw(a), raw(b)); } catch (e) { return null; }
+    if (!s) return null;
+    return !s.differ && s.pairs.every(([x, y]) => near9(x, y));
+  }
+  /** Gleichungen mit mehreren Variablen (z. B. y = 9x − 52): linke minus rechte Seite stimmt bis auf einen Faktor ≠ 0 überein */
+  function proportional(a, b) {
+    const diff = j => ['Subtract', j[1], j[2]];
+    let s;
+    try { s = samples(diff(raw(a)), diff(raw(b))); } catch (e) { return false; }
+    if (!s || s.differ) return false;
+    const ref = s.pairs.reduce((m, x) => (Math.abs(x[1]) > Math.abs(m[1]) ? x : m), [0, 0]);
+    if (Math.abs(ref[1]) < 1e-9) return s.pairs.every(x => Math.abs(x[0]) < 1e-9);
+    const k = ref[0] / ref[1];
+    return Math.abs(k) > 1e-9 && s.pairs.every(x => near9(x[0], k * x[1]));
   }
 
   const algebra = {
@@ -159,18 +247,25 @@ SOFTWARE.
       if (!p.ok) return null;
       try { return engine().serialize(p.expr); } catch (e) { return null; }
     },
-    /** Äquivalenz: Ausdrücke via isEqual; Gleichungen über die Lösungsmenge */
+    numericEqual,
+    /** Äquivalenz: Ausdrücke durch Einsetzen (isEqual der CE erkennt z. B. 0,5x = x/2 nicht), ersatzweise via isEqual;
+        Gleichungen über die Lösungsmenge, mit weiteren Variablen über den konstanten Faktor */
     equivalent(a, b, variable) {
       const x = this.parse(a), y = this.parse(b);
       if (!x.ok || !y.ok) return false;
       if (x.expr.head === 'Equal' || y.expr.head === 'Equal') {
         if (x.expr.head !== y.expr.head) return false;
+        const vars = variables(y.expr.json, variables(x.expr.json));
+        vars.delete(variable || 'x');
+        if (vars.size) return proportional(a, b);
         const sa = this.solve(a, variable || 'x'), sb = this.solve(b, variable || 'x');
         if (!sa.ok || !sb.ok) return false;
         const A = sa.solutions.map(s => s.num).filter(isFinite).sort((p, q) => p - q);
         const B = sb.solutions.map(s => s.num).filter(isFinite).sort((p, q) => p - q);
         return A.length === B.length && A.every((v, i) => Math.abs(v - B[i]) < 1e-9);
       }
+      const num = numericEqual(a, b);
+      if (num !== null) return num;
       try { return x.expr.isEqual(y.expr); } catch (e) { return false; }
     },
     simplify(input) {
