@@ -152,11 +152,28 @@ def check_modules() -> None:
                 raise SystemExit(f"{rel(pfad)}: benötigtes Modul {name} fehlt")
 
 
+def app_teile(app: str, manifest: dict) -> list[Path]:
+    """Apps, deren Übungen diese App mitbenutzt (manifest „teile“: Ordnernamen). Ihr Code und ihre Texte kommen in dieselbe
+    Datei und stehen als LA.teile[<ordner>] = { app, texts } bereit. Eine Ebene: Teile binden selbst keine Teile ein."""
+    teile = [app_dir(t) for t in manifest.get("teile", [])]
+    for d in teile:
+        m = json.loads(read(d / "manifest.json"))
+        if d.name == app or m.get("teile"):
+            raise SystemExit(f"{app}/manifest.json: {d.name} kann nicht eingebunden werden")
+        fehlt = [c for c in m.get("components", []) if c not in manifest.get("components", [])]
+        if fehlt:
+            raise SystemExit(f"{app}/manifest.json: {d.name} braucht die Komponenten {', '.join(fehlt)}")
+        for code, text in m.get("errorCodes", {}).items():      # Beschriftungen für die Auswertung der Lehrkraft
+            manifest["errorCodes"].setdefault(code, text)
+    return teile
+
+
 def build_html(app: str, scorm: bool) -> tuple[dict, str]:
     check_modules()
     adir = app_dir(app)
     manifest = json.loads(read(adir / "manifest.json"))
     check_manifest(app, manifest)
+    teile = app_teile(app, manifest)
     texts = json.loads(read(CORE / "texts.json"))
     for f in ext_files(".texts.json"):                  # Texte der eingebauten Erweiterungen (core/erweiterungen/)
         texts.update(json.loads(read(f)))
@@ -207,6 +224,7 @@ def build_html(app: str, scorm: bool) -> tuple[dict, str]:
         "hefte": {k: v for k, v in all_hefte.items() if k in used},
         "texts": texts,
         "assets": {"mascots": mascots, "icons": icons},
+        **({"teile": {d.name: json.loads(read(d / "texts.json")) for d in teile}} if teile else {}),
         "build": {"version": VERSION, "date": date.today().isoformat(), "scorm": scorm, "web": WEB},
     }
 
@@ -229,6 +247,9 @@ def build_html(app: str, scorm: bool) -> tuple[dict, str]:
             css += f"\n/* ===== core/components/{comp}.css ===== */\n" + read(ccss)
     for f in ext_files(".css"):
         css += f"\n/* ===== {rel(f)} ===== */\n" + read(f)
+    for d in teile:
+        if (d / "app.css").exists():
+            css += f"\n/* ===== {rel(d / 'app.css')} ===== */\n" + read(d / "app.css")
     if (adir / "app.css").exists():
         css += f"\n/* ===== {rel(adir / 'app.css')} ===== */\n" + read(adir / "app.css")
 
@@ -241,7 +262,9 @@ def build_html(app: str, scorm: bool) -> tuple[dict, str]:
         "__DATA__": js_json(data),
         "__CORE_JS__": core_js.rstrip(),
         # optionale Datendatei der App (z. B. Sachsituationen) steht vor der App-Logik
-        "__APP_JS__": ((module(adir / "data.js").rstrip() + "\n") if (adir / "data.js").exists() else "") + module(adir / "app.js").rstrip(),
+        "__APP_JS__": "".join((module(d / "data.js") if (d / "data.js").exists() else "") + module(d / "app.js")
+                              + f"(LA.teile = LA.teile || {{}})[{json.dumps(d.name)}] = {{ app: LA.app, texts: LA.data.teile[{json.dumps(d.name)}] }}; LA.app = null;\n" for d in teile)
+                      + ((module(adir / "data.js").rstrip() + "\n") if (adir / "data.js").exists() else "") + module(adir / "app.js").rstrip(),
     }
     html = read(CORE / "template.html")
     # In einem Durchgang ersetzen, damit Platzhalter-Namen im eingesetzten Code nicht erneut ersetzt werden.
