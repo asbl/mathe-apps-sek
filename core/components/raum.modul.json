@@ -1,0 +1,5 @@
+{
+  "stufe": 1,
+  "dateien": ["components/raum.js", "components/raum.css"],
+  "hooks": {}
+}

@@ -1,0 +1,34 @@
+/* raum.js – Spaltenvektoren und 3D-Ansicht */
+.raum-gl{ display:flex; align-items:center; gap:.4rem; white-space:nowrap; }
+/* Spaltenvektor mit gezeichneten Klammern */
+.raum-vek{ position:relative; display:inline-grid; justify-items:center; gap:.05rem; padding:.05rem .55rem; line-height:1.15; }
+.raum-vek::before,.raum-vek::after{ content:""; position:absolute; top:0; bottom:0; width:.4rem; border:.11rem solid currentColor; }
+.raum-vek::before{ left:0; border-right:0; border-radius:.5rem 0 0 .5rem / 1.2rem 0 0 1.2rem; }
+.raum-vek::after{ right:0; border-left:0; border-radius:0 .5rem .5rem 0 / 0 1.2rem 1.2rem 0; }
+.raum-pfeil{ position:relative; padding-top:.15em; }
+.raum-pfeil::before{ content:""; position:absolute; left:0; right:-.1em; top:.2em; border-top:.09em solid currentColor; }
+.raum-pfeil::after{ content:""; position:absolute; right:-.1em; top:.085em; width:.2em; height:.2em; border:solid currentColor; border-width:.09em .09em 0 0; transform:rotate(45deg); }
+/* 3D-Ansicht */
+.raum-box{ width:100%; display:flex; justify-content:center; touch-action:none; cursor:grab; border-radius:.6rem; }
+.raum-box:active{ cursor:grabbing; }
+.raum-svg{ width:min(100%,26rem); height:42vh; }
+.raum-gitter{ stroke:#e3e6ea; stroke-width:.8; }
+.raum-achse{ stroke:#2f3437; stroke-width:1.2; }
+.raum-achsname{ font-size:14px; font-weight:700; text-anchor:middle; }
+.raum-strich{ fill:#2f3437; }
+.raum-skala{ font-size:10px; fill:#55595e; text-anchor:end; }
+.raum-gerade{ stroke:#1565c0; stroke-width:2.6; stroke-linecap:round; }
+.raum-gerade.is-zweit{ stroke:#6b7378; }
+.raum-lotlinie{ stroke:#8a9399; stroke-width:1; stroke-dasharray:3 3; }
+.raum-strecke{ stroke:#2e7d32; stroke-width:2.2; }
+.raum-punkt{ fill:#2f3437; stroke:#fff; stroke-width:1; }
+.raum-punkt.is-p{ fill:#b32635; }
+.raum-punkt.is-q{ fill:#2e7d32; }
+.raum-name{ font-size:14px; font-weight:700; paint-order:stroke; stroke:#fff; stroke-width:3px; }
+.raum-name.is-p{ fill:#b32635; }
+.raum-name.is-q{ fill:#2e7d32; }
+.raum-name.is-zweit{ fill:#6b7378; }
+.raum-flaeche{ fill:#e08a2e; fill-opacity:.28; stroke:#a85f12; stroke-width:1.2; }
+.raum-name.is-flaeche{ fill:#8a4c0c; }
+@media (orientation:portrait){ .raum-svg{ height:19vh; } }
+@media (max-width:599px) and (orientation:portrait){ .raum-svg{ height:18vh; } }
