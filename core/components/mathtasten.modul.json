@@ -1,5 +1,5 @@
 {
-  "stufe": 1,
+  "stufe": 2,
   "dateien": ["components/mathtasten.js", "components/mathtasten.css"],
   "hooks": {}
 }
