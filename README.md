@@ -11,6 +11,7 @@
 > | `core/erweiterungen/report.js` | Meldung an material.it-teaching.de, Häkchen je Übungsset, „Nächste Übung“ (`docs/report-online-material.md`) |
 > | `build.py`, Manifest `teile` | Eine App bindet Übungen anderer Apps ein (`LA.teile[<ordner>] = { app, texts }`), z. B. für einen gemischten Test (S12) |
 > | `core/components/plot.js` | Koordinatensystem mit Funktionsgraphen (C12) |
+> | `core/components/raum.js` | Analytische Geometrie: Spaltenvektoren, Geradengleichungen, drehbare 3D-Ansicht mit Punkten, Geraden und Ebenen (S22, S26) |
 > | `core/components/uebung.js` | Baustein für Übungs-Apps mit erzeugten Aufgaben (S1–S11): Aufgabe beschreiben, Eingaben für Brüche und negative Zahlen, Formelsatz, Zeichnungen |
 >
 > Die Grundschul-Engine wird wöchentlich per pin-basiertem Patch übernommen (`.github/workflows/grundschul-engine.yml`, Stand in `GRUNDSCHUL-ENGINE`). Allgemeine Verbesserungen

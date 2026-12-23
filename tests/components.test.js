@@ -1,5 +1,5 @@
 /* Tests der optionalen Komponenten-Module (ohne Browser): node tests/components.test.js
-   Lädt algebra.js (Compute Engine, vendoriert), mathtasten.js und mathfield.js (MathLive, vendoriert)
+   Lädt algebra.js (Compute Engine, vendoriert), mathtasten.js, mathfield.js (MathLive, vendoriert) und raum.js
    und prüft die Wrapper-APIs direkt. Bedienung und Anzeige prüfen die Browser-Tests der Apps (s16–s18). */
 'use strict';
 const assert = require('assert');
@@ -11,6 +11,7 @@ globalThis.LA_DATA = { manifest: {}, texts: require('../core/texts.json'), asset
 core('components/algebra.js');
 core('components/mathtasten.js');
 core('components/mathfield.js');
+core('components/raum.js');
 const LA = globalThis.LA;
 
 let n = 0;
@@ -124,6 +125,27 @@ test('luecken: Dezimalzahlen, Brüche und Vorzeichen', () => {
   assert.strictEqual(tippe('12', '7', true, 9), '7');                // gerade gewählt: überschreiben
   assert.strictEqual(tippe('12', 'minus', true, 9), '−');
   assert.strictEqual(tippe('123', '4', false, 3), '123');
+});
+
+test('raum: Vektorrechnung, Schreibweise, Ausschnitt einer Ebene', () => {
+  const V = LA.raum;
+  assert.deepStrictEqual(V.kreuz([1, 0, 0], [0, 1, 0]), [0, 0, 1]);
+  assert.deepStrictEqual(V.minus([3, 1, 0], V.mal(2, [1, 1, -1])), [1, -1, 2]);
+  assert.ok(V.parallel([1, -2, 3], [-2, 4, -6]) && !V.parallel([1, 2, 3], [1, 2, 4]));
+  assert.deepStrictEqual([-1.5, 0, -0, 7, 1 / 3].map(V.num), ['−3/2', '0', '0', '7', '0,33']);
+  assert.strictEqual(V.punkt('P', [1, -2, 0.5]), 'P(1\u00a0|\u00a0−2\u00a0|\u00a01/2)');
+  for (const [n, d] of [[[2, 1, 2], 6], [[0, 0, 3], -6], [[1, 0, 0], 2], [[-1, 4, 0], 0]]) {
+    const e = V.ausschnitt(n, d, [1, 2, 3], 2);
+    for (const p of e) assert.ok(Math.abs(V.skalar(n, p) - d) < 1e-9, 'Ecke liegt in der Ebene');
+    e.forEach((p, i) => assert.ok(Math.abs(Math.hypot(...V.minus(p, e[(i + 1) % 4])) - 4) < 1e-9, 'Seitenlänge'));
+  }
+  assert.deepStrictEqual(V.blick(), [0.5, 0.35]);
+  let knapp = 1, frontal = 0;
+  for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) for (let c = 0; c <= 4; c++) if (a || b || c) {
+    const [t, p] = V.blick([a, b, c]), w = Math.abs(V.skalar([a, b, c], [Math.cos(t) * Math.cos(p), Math.sin(t) * Math.cos(p), Math.sin(p)])) / Math.hypot(a, b, c);
+    knapp = Math.min(knapp, w); frontal = Math.max(frontal, w);
+  }
+  assert.ok(knapp > 0.15 && frontal < 0.93, 'Ebene ist schräg zu sehen: ' + knapp + ' ' + frontal);
 });
 
 console.log(n + ' Tests bestanden');
