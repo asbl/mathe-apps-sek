@@ -25,6 +25,13 @@ for _pfad in sorted((CORE / "components").glob("*.modul.json")):
     _platz = _modul.get("platzKB")
     if type(_platz) is int and _platz >= 0:
         MODUL_PLATZ[_pfad.name.removesuffix(".modul.json")] = _platz * 1024
+# Seiten, die keine App sind und mit der Sammlung wachsen (Übersichtsseite), deklarieren ihr Kontingent in core/seiten.json.
+SEITEN_PLATZ = {}
+for _name, _seite in json.loads((CORE / "seiten.json").read_text(encoding="utf-8")).items():
+    _platz = _seite.get("platzKB")
+    if type(_platz) is not int or _platz < 0:
+        sys.exit(f"core/seiten.json: platzKB von {_name} muss eine ganze Zahl >= 0 sein")
+    SEITEN_PLATZ[_name] = _platz * 1024
 KOMPONENTEN = re.compile(r"/\* ===== core/components/([a-z][a-z0-9._-]*)\.js ===== \*/")
 ALLOWED = re.compile(r"https?://(" + _WEB + r"www\.w3\.org/|www\.imsproject\.org/xsd/|www\.adlnet\.org/xsd/|www\.imsglobal\.org/xsd/|bingenberger\.github\.io/mathe_lernapps/|symbole\.urff\.app|learningview\.org(?![/\w.])|creativecommons\.org/licenses/by/4\.0/)")
 FORBIDDEN = [r"https?://", r"\bfetch\s*\(", r"XMLHttpRequest", r"\bWebSocket\b", r"\bEventSource\b", r"sendBeacon", r"\bimport\s*\(", r"<link\b", r"<script[^>]+\bsrc=", r"@import", r"url\(\s*(?!['\"]?data:)"]
@@ -55,12 +62,12 @@ def check(name: str, text: str) -> None:
 
 
 def grenze(name: str, size: int, text: str) -> None:
-    """Prüft die Dateigröße gegen Ziel/Obergrenze, um Modul-Kontingente (platzKB) angehoben."""
+    """Prüft die Dateigröße gegen Ziel/Obergrenze, um die Kontingente (platzKB) von Modulen und Seiten angehoben."""
     global fails
-    extra = sum(MODUL_PLATZ.get(m, 0) for m in KOMPONENTEN.findall(text))
+    extra = SEITEN_PLATZ.get(name, 0) + sum(MODUL_PLATZ.get(m, 0) for m in KOMPONENTEN.findall(text))
     target, limit = TARGET + extra, LIMIT + extra
     state = "ok" if size <= target else (f"über dem Ziel {target // 1024} KB" if size <= limit else f"ÜBER DER OBERGRENZE {limit // 1024} KB")
-    note = f" (+{extra // 1024} KB Module)" if extra else ""
+    note = f" (+{extra // 1024} KB Kontingent)" if extra else ""
     print(f"{name}: {size / 1024:.0f} KB ({state}){note}")
     if size > limit:
         fails += 1
