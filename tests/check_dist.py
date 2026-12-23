@@ -13,6 +13,9 @@ _args = dict(zip(sys.argv[1::2], sys.argv[2::2]))
 DIST = Path(_args["--dist"]).resolve() if "--dist" in _args else Path(__file__).resolve().parent.parent / "dist"
 _WEB = re.escape(re.sub(r"^https?://", "", _args["--web"]).rstrip("/") + "/") + "|" if "--web" in _args else ""
 TARGET, LIMIT = 400 * 1024, 800 * 1024
+# Übersicht und Kursbaukasten enthalten Texte und Links aller Apps und wachsen mit jeder App (rund 8 KB). Sie werden nur
+# online geöffnet, nicht einzeln weitergegeben, und haben deshalb eine eigene Grenze.
+SAMMELSEITEN = {"index.html": (1200 * 1024, 1600 * 1024), "baukasten.html": (1200 * 1024, 1600 * 1024)}
 CORE = Path(__file__).resolve().parents[1] / "core"
 # Modul-Platzkontingente: Komponenten deklarieren in <name>.modul.json optional "platzKB" (int >= 0);
 # die in der gebauten Datei vorkommenden Modul-Marker heben Ziel und Obergrenze um die Summe an.
@@ -58,7 +61,7 @@ def grenze(name: str, size: int, text: str) -> None:
     """Prüft die Dateigröße gegen Ziel/Obergrenze, um Modul-Kontingente (platzKB) angehoben."""
     global fails
     extra = sum(MODUL_PLATZ.get(m, 0) for m in KOMPONENTEN.findall(text))
-    target, limit = TARGET + extra, LIMIT + extra
+    target, limit = SAMMELSEITEN.get(name) or (TARGET + extra, LIMIT + extra)
     state = "ok" if size <= target else (f"über dem Ziel {target // 1024} KB" if size <= limit else f"ÜBER DER OBERGRENZE {limit // 1024} KB")
     note = f" (+{extra // 1024} KB Module)" if extra else ""
     print(f"{name}: {size / 1024:.0f} KB ({state}){note}")
