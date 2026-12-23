@@ -1,0 +1,67 @@
+/* uebung.css – Material und Eingaben des Bausteins uebung.js */
+.ub-mat{ width:100%; display:flex; flex-direction:column; align-items:center; gap:.8rem; padding:.2rem; }
+.ub-text{ margin:0; max-width:36rem; font-size:1.35rem; line-height:1.5; }
+.ub-term{ max-width:100%; padding:.5rem 1.3rem; border:.14rem solid var(--line); border-left:.6rem solid var(--accent); border-radius:.9rem; background:#fff; font-size:1.8rem; font-weight:700; text-align:center; }
+.ub-weg{ max-width:100%; padding:.4rem 1rem; border:.14rem dashed var(--hint); border-radius:.7rem; background:var(--hintbg); font-size:1.3rem; font-weight:700; text-align:center; line-height:1.5; }
+.ub-bruch{ display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; margin:0 .15em; line-height:1.15; font-size:.92em; }
+.ub-bruch .ub-z{ padding:0 .2em; border-bottom:.1em solid currentColor; }
+.ub-bruch .ub-n{ padding:0 .2em; }
+.ub-hoch{ font-size:max(.65em,20px); line-height:0; }
+.ub-tab{ border-collapse:collapse; background:#fff; font-size:1.3rem; }
+.ub-tab th,.ub-tab td{ border:.12rem solid var(--line); padding:.45rem .8rem; text-align:center; font-weight:400; }
+.ub-tab th{ text-align:left; background:var(--accent-soft); }
+.ub-tab .ub-luecke{ background:var(--hintbg); font-weight:700; }
+.ub-bild{ max-width:100%; display:flex; justify-content:center; }
+.ub-svg{ max-width:100%; height:auto; font-family:inherit; }
+.ub-svg .ub-l{ stroke:var(--ink); stroke-width:2.5; stroke-linecap:round; }
+.ub-svg .ub-g{ stroke:#cfd6da; stroke-width:1.2; }
+.ub-svg .ub-a{ stroke:var(--ink); stroke-width:2.2; }
+.ub-svg .ub-h{ stroke:var(--ink); stroke-width:2; stroke-dasharray:6 5; }
+.ub-svg .ub-f{ fill:#dfe5e9; stroke:var(--ink); stroke-width:2.5; stroke-linejoin:round; }
+.ub-svg .ub-o{ fill:none; stroke:var(--ink); stroke-width:2.5; stroke-linejoin:round; }
+.ub-svg .ub-v{ fill:#9aa7af; stroke:var(--ink); stroke-width:1.5; }
+.ub-svg .ub-leer{ fill:#fff; stroke:var(--ink); stroke-width:1.5; }
+.ub-svg .ub-linie{ fill:none; stroke:#1565c0; stroke-width:3.5; stroke-linejoin:round; stroke-linecap:round; }
+.ub-svg .ub-t{ font-size:19px; font-weight:700; fill:var(--ink); }
+.ub-svg .ub-k{ font-size:16px; font-weight:400; }
+.ub-svg .ub-w{ stroke-width:1.8; }
+.ub-svg .ub-geg{ fill:#e3edf7; stroke:#1565c0; }
+.ub-svg .ub-ges{ fill:#fde8c8; stroke:#a43d00; }
+.ub-svg .ub-tgeg{ fill:#0d4f97; }
+.ub-svg .ub-tges{ fill:#8a3300; font-size:23px; }
+.ub-svg .ub-pk{ fill:#a43d00; }
+.ub-svg .ub-sprung{ fill:none; stroke:#a43d00; stroke-width:2.6; }
+.ub-svg .ub-start{ fill:#0d4f97; }
+.ub-svg .ub-streif{ fill:#bcd3ea; }
+.ub-svg .ub-g2{ stroke:#8b98a1; stroke-width:1; }
+.ub-svg .ub-mitte{ fill:#fdf3e4; stroke:var(--ink); stroke-width:1.5; }
+.ub-svg .ub-ast{ stroke:#9aa7af; stroke-width:1.8; }
+.ub-svg .ub-pfad{ stroke:#a43d00; stroke-width:3.4; }
+.ub-svg .ub-halo{ fill:var(--card,#fff); }
+.ub-svg .ub-klein{ font-size:18px; }
+.ub-svg .ub-hilf{ fill:none; stroke:#a43d00; stroke-width:2.4; stroke-dasharray:7 5; }
+.ub-svg .ub-zwi{ fill:#e4f1e2; stroke:#2e6b32; }
+.ub-svg .ub-tzwi{ fill:#245527; }
+.hat-hilfe .ub-rad{ max-height:7.5rem; }     /* Glücksrad verkleinern, sobald ein Hilfebild dazukommt */
+.ub-skizze{ width:100%; display:flex; justify-content:center; }
+.ub-reihe{ padding:.3rem 1rem; border-left:.25rem solid var(--hint); font-size:1.3rem; line-height:1.5; }
+.stage{ overflow:auto; justify-content:safe center; }
+.ub-pm{ width:100%; font-weight:700; }
+.slot-row.ub-slots{ flex-direction:column; gap:.25rem; }
+.ub-slots .slot{ width:6rem; }
+.ub-slots .slot-op{ width:6.6rem; height:.2rem; overflow:hidden; color:transparent; background:var(--ink); }
+.choices.ub-kurz{ flex-direction:row; flex-wrap:wrap; justify-content:center; }
+.ub-kurz .choice{ flex:1 1 4rem; font-size:1.5rem !important; }
+@media (max-width:600px){ .ub-text{ font-size:1.15rem; line-height:1.4; } .ub-term{ font-size:1.45rem; padding:.4rem .9rem; } .ub-weg{ font-size:1.15rem; } .ub-tab{ font-size:1.1rem; } .ub-tab th,.ub-tab td{ padding:.3rem .5rem; } }
+/* Handy: Bruch nebeneinander über dem Ziffernblock, damit die Tasten breit bleiben */
+@media (max-width:600px){
+  .round .ub-svg{ max-height:15rem; }
+  .round .coach{ flex:none; }      /* Rückmeldung nicht über das Hilfebild schieben, der Bereich scrollt */
+  .entry:has(.chips){ flex-wrap:wrap; }
+  .entry .chips{ flex:1 1 100%; flex-direction:row; justify-content:center; }
+  .entry > .choices{ width:100%; }
+  .entry:has(.ub-slots){ flex-wrap:wrap; }
+  .entry .slots:has(.ub-slots){ flex:1 1 100%; padding:0; }
+  .slot-row.ub-slots{ flex-direction:row; justify-content:center; gap:.6rem; }
+  .ub-slots .slot-op{ width:.2rem; height:3rem; transform:rotate(18deg); }
+}
