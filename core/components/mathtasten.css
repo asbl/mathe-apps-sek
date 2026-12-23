@@ -1,0 +1,30 @@
+/* mathtasten.css – Tastenfeld für Formeln und Eingabe von Gleichungslösungen */
+.mt-keys{ display:grid; gap:.3rem; }
+.mt-4{ grid-template-columns:repeat(4,1fr); }
+.mt-5{ grid-template-columns:repeat(5,1fr); }
+.mt-key{ display:grid; grid-auto-flow:column; place-content:center; align-items:center; min-width:48px; height:2.7rem; min-height:52px; padding:0; border:.1rem solid #b9c0c5; border-bottom-width:.24rem; border-radius:.6rem; background:#fff; font-size:1.4rem; font-weight:700; line-height:1; }
+.mt-key i{ font-family:Georgia,"Times New Roman",serif; font-weight:400; }
+.mt-key sup{ font-size:1rem; align-self:start; line-height:1; }
+.mt-gf,.mt-go{ background:var(--accent-soft); }
+.mt-gn{ background:#e7eaec; }
+.mt-key:active:not(:disabled){ background:var(--line); }
+.mt-key:disabled{ opacity:.4; }
+.mt-l{ display:inline-block; width:.62em; height:.7em; border:.09rem dashed currentColor; border-radius:.12em; }
+.mt-bruch{ display:inline-flex; flex-direction:column; align-items:center; gap:.12rem; font-size:.95rem; }
+.mt-bruch .mt-l + .mt-l{ position:relative; margin-top:.22rem; }
+.mt-bruch .mt-l + .mt-l::before{ content:""; position:absolute; left:-.35rem; right:-.35rem; top:-.28rem; border-top:.11rem solid currentColor; }
+.mt-ok{ background:var(--accent-d); border-color:rgba(0,0,0,.4); color:#fff; font-size:1.3rem; }
+.mt-ok:active:not(:disabled){ background:var(--accent-d); }
+.mathtasten[data-mode="confirm"] .mt-ok{ outline:.18rem solid var(--star); outline-offset:.1rem; }
+.round.is-wide .mathtasten{ width:min(100%,22rem); }
+
+.mt-zeilen{ display:flex; flex-wrap:wrap; justify-content:center; gap:.35rem .8rem; }
+.mt-loesungen .slot-row{ font-size:1.5rem; }
+.mt-loesungen .slot-op{ white-space:nowrap; }
+.mt-loesungen .slot-op i{ font-family:Georgia,"Times New Roman",serif; font-weight:400; }
+.mt-luecke{ width:auto; min-width:4rem; padding:0 .4rem; font-size:1.5rem; }
+.mt-luecke.mt-nudge{ animation:nudge .25s; }
+.mt-knoepfe{ display:flex; flex-wrap:wrap; justify-content:center; gap:.4rem; }
+.mt-knoepfe .btn{ padding:.2rem .7rem; }
+.mt-keine.is-sel{ background:var(--accent-soft); border-color:var(--accent-d); opacity:1; }
+@media (max-height:47rem){ .mt-key{ height:52px; } }

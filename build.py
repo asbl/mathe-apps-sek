@@ -150,6 +150,15 @@ def check_modules() -> None:
         for name in modul.get("braucht", {}):
             if name not in namen:
                 raise SystemExit(f"{rel(pfad)}: benötigtes Modul {name} fehlt")
+        platz = modul.get("platzKB")
+        if platz is not None and (type(platz) is not int or platz < 0):
+            raise SystemExit(f"{rel(pfad)}: platzKB muss eine ganze Zahl >= 0 sein (zusätzliches Größenkontingent für dist, siehe tests/check_dist.py)")
+
+
+def platz_kontingent(manifest: dict) -> int:
+    """Zusätzliche Bytes durch platzKB der eingebauten Komponenten (wie tests/check_dist.py)."""
+    pfade = [CORE / "components" / f"{name}.modul.json" for name in manifest.get("components", [])]
+    return 1024 * sum(json.loads(read(p)).get("platzKB", 0) for p in pfade if p.exists())
 
 
 def build_html(app: str, scorm: bool) -> tuple[dict, str]:
@@ -282,7 +291,9 @@ def build(app: str, scorm: bool) -> bool:
     out = DIST / manifest["file"]
     out.write_text(html, encoding="utf-8")
     size = out.stat().st_size
-    note = "" if size <= SIZE_TARGET else ("  (über dem Ziel von 400 KB)" if size <= SIZE_LIMIT else "  FEHLER: über 800 KB")
+    extra = platz_kontingent(manifest)                    # große Module (z. B. mathfield) bringen eigenen Platz mit
+    ziel, grenze = SIZE_TARGET + extra, SIZE_LIMIT + extra
+    note = "" if size <= ziel else (f"  (über dem Ziel von {ziel // 1024} KB)" if size <= grenze else f"  FEHLER: über {grenze // 1024} KB")
     print(f"{rel(out)}  {size / 1024:.0f} KB{note}")
     print(f"{rel(write_texts(app))}")
     if scorm:
@@ -299,7 +310,7 @@ def build(app: str, scorm: bool) -> bool:
                 info.external_attr = 0o644 << 16
                 z.writestr(info, content)
         print(f"{rel(zpath)}  {zpath.stat().st_size / 1024:.0f} KB")
-    return size <= SIZE_LIMIT
+    return size <= grenze
 
 
 AREAS = [("zahlen", "Zahlen und Operationen"), ("muster", "Muster und Strukturen"), ("groessen", "Größen und Messen"),
