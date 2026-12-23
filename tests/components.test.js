@@ -114,4 +114,16 @@ test('loesungen: Tippen in einer Zahlenlücke', () => {
   assert.strictEqual(tippe('1 2 del'), '1');
 });
 
+test('luecken: Dezimalzahlen, Brüche und Vorzeichen', () => {
+  const { lies, tippe } = LA.inputs.luecken, folge = s => s.split(' ').reduce((z, name) => tippe(z, name, false, 9), '');
+  assert.deepStrictEqual(['−3/2', '-3', '0,5', '0,32/0,5', '6/4'].map(lies), [-1.5, -3, 0.5, 0.64, 1.5]);
+  assert.ok(['', '−', '1/', '/2', '1/0', '3,', '1/2/3'].every(s => isNaN(lies(s))));
+  assert.strictEqual(folge('komma bruch 3 bruch bruch 5'), '3/5');
+  assert.strictEqual(folge('0 komma komma 4 minus'), '−0,4');
+  assert.strictEqual(folge('0 komma 3 bruch 0 komma 5 del'), '0,3/0,');
+  assert.strictEqual(tippe('12', '7', true, 9), '7');                // gerade gewählt: überschreiben
+  assert.strictEqual(tippe('12', 'minus', true, 9), '−');
+  assert.strictEqual(tippe('123', '4', false, 3), '123');
+});
+
 console.log(n + ' Tests bestanden');

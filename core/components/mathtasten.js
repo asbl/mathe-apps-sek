@@ -13,7 +13,15 @@
          opts.mehrere   true: Knopf „weitere Lösung“, ±-Taste und Knopf „keine Lösung“. Die Eingabe beginnt immer mit
                         einer Lücke, damit sie die Anzahl der Lösungen nicht verrät.
          opts.markEl    Element für die Rückmeldefarbe (Standard: die Lücken)
-       Antwort an submit(): Text wie „x = 3“, „x = -4; x = 4“, „x = ±4“ oder „keine“. */
+       Antwort an submit(): Text wie „x = 3“, „x = -4; x = 4“, „x = ±4“ oder „keine“.
+     LA.inputs.luecken(entry, felder, submit, opts)  gemeinsame Zahlentastatur für beliebig angeordnete Lücken (Knöpfe, die die
+                        App selbst in ihre Formel, ihren Baum … gesetzt hat; aria-label ist der Name der Lücke)
+         opts.max       höchstens so viele Zeichen je Lücke (Standard 9)
+         opts.bereit    () => boolean: weitere Bedingung vor dem Abschicken, z. B. eine getroffene Auswahl
+         opts.onTippen  (i) => …  nach jeder Änderung der Lücke i
+       Erlaubt sind Dezimalzahlen und Brüche („−2“, „0,4“, „3/5“, „0,32/0,5“). submit() bekommt die Texte aller Lücken, unvollständige
+       Eingaben werden nicht abgeschickt. Liefert { werte, retry, setze(liste), lock }; mark() und solution() ergänzt die App.
+     LA.inputs.luecken.lies(text)              Zahl zu einem solchen Text, sonst NaN */
 (function (g) {
   'use strict';
   const LA = g.LA = g.LA || {};
@@ -196,5 +204,59 @@
     };
   }
   loesungen.tippe = tippe;
-  if (LA.inputs) LA.inputs.loesungen = loesungen;
+
+  /* ---------- Lücken in eigener Anordnung ---------- */
+  function lies(text) {
+    const teile = String(text).split('/');
+    if (teile.length > 2 || !teile.every(s => /^[−-]?\d+(,\d+)?$/.test(s))) return NaN;
+    const [z, n] = teile.map(s => Number(s.replace(MINUS, '-').replace(',', '.')));
+    return teile.length === 2 ? (n ? z / n : NaN) : z;
+  }
+  /** Tastendruck in einer Lücke; neu: Die Lücke wurde gerade gewählt, die Eingabe beginnt von vorn */
+  function tippeBruch(s, name, neu, max) {
+    if (name === 'minus') return neu ? MINUS : s[0] === MINUS ? s.slice(1) : MINUS + s;      // Vorzeichen auch nachträglich
+    if (name === 'del') return s.slice(0, -1);
+    if (neu) s = '';
+    if (s.length >= max) return s;
+    if (name === 'bruch') return /\d$/.test(s) && !s.includes('/') ? s + '/' : s;
+    if (name === 'komma') return /(^|\/|−)\d+$/.test(s) ? s + ',' : s;
+    return s + name;
+  }
+  function luecken(entry, felder, submit, opts) {
+    const o = Object.assign({ max: 9 }, opts), werte = felder.map(() => ''), namen = felder.map(f => f.getAttribute('aria-label') || '');
+    let aktiv = 0, neu = false, zu = false;
+    const zeige = i => { felder[i].textContent = werte[i]; felder[i].setAttribute('aria-label', namen[i] + (werte[i] ? ': ' + werte[i] : '')); };
+    const waehle = i => { if (zu) return; aktiv = i; neu = !!werte[i]; felder.forEach((f, k) => f.classList.toggle('is-active', k === i)); };
+    felder.forEach((f, i) => { f.onclick = () => waehle(i); });
+    const taste = name => {
+      if (zu) return;
+      werte[aktiv] = tippeBruch(werte[aktiv], name, neu, o.max); neu = false;
+      zeige(aktiv); felder[aktiv].classList.remove('mt-leer');
+      if (o.onTippen) o.onTippen(aktiv);
+    };
+    const pad = new MathTasten(entry, { satz: 'zahl', ohne: ['pm'], dazu: ['bruch'], tastatur: true, onTaste: taste, onOk: () => {
+      const leer = werte.findIndex(w => isNaN(lies(w)));
+      if (leer >= 0) { waehle(leer); neu = false; felder[leer].classList.add('mt-leer'); return; }
+      if (!o.bereit || o.bereit()) submit(werte.slice());
+    } });
+    // „/“ für Brüche; Enter in einer Lücke heißt OK (sonst löst es nur den Klick auf die Lücke aus)
+    const extra = e => {
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.overlay')) return;
+      if (e.key === '/') { taste('bruch'); e.preventDefault(); } else if (e.key === 'Enter' && felder.includes(e.target)) { pad.submit(); e.preventDefault(); }
+    };
+    document.addEventListener('keydown', extra);
+    const weg = pad.destroy.bind(pad);
+    pad.destroy = () => { document.removeEventListener('keydown', extra); weg(); };
+    if (LA.shell) { if (LA.shell.numpad) LA.shell.numpad.destroy(); LA.shell.numpad = pad; }
+    waehle(0);
+    return {
+      werte,
+      retry: () => { neu = !!werte[aktiv]; },
+      setze: liste => liste.forEach((w, i) => { werte[i] = w; zeige(i); }),
+      lock: () => { zu = true; felder.forEach(f => { f.disabled = true; f.classList.remove('is-active', 'mt-leer'); }); }
+    };
+  }
+  luecken.lies = lies;
+  luecken.tippe = tippeBruch;
+  if (LA.inputs) Object.assign(LA.inputs, { loesungen, luecken });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
