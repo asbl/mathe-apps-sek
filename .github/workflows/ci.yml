@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-24.04      # Playwright 1.58 unterstützt ubuntu-latest (26.04) noch nicht
+    runs-on: ubuntu-24.04      # feste Version, damit sich die Testumgebung nicht von selbst ändert
     env:
       LA_APPS: ${{ github.workspace }}/sammlung/apps/grundschule/apps:${{ github.workspace }}/sammlung/apps/sek/apps:${{ github.workspace }}/apps
       PW_PATH: ${{ github.workspace }}/node_modules/playwright
@@ -32,7 +32,7 @@ jobs:
           node-version: "22"
       - name: Playwright (Chromium)
         run: |
-          npm install --no-save --no-package-lock playwright@1.58
+          npm install --no-save --no-package-lock playwright@1.66.1
           npx playwright install --with-deps chromium
       - name: Kern- und Bibliothekstests
         run: |
