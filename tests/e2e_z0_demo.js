@@ -443,11 +443,11 @@ async function run(browser, name, tmp) {
   const ims = fs.readFileSync(path.join(sdir, 'imsmanifest.xml'), 'utf8');
   ok(/<schemaversion>1\.2<\/schemaversion>/.test(ims) && /adlcp:scormtype="sco" href="index\.html"/.test(ims) && (ims.match(/<resource /g) || []).length === 1, 'imsmanifest: SCORM 1.2, eine SCO');
   /* Lernplattform nachbilden: window.API im Fenster der App (bei file:// darf ein iframe nicht auf das Elternfenster zugreifen).
-     Die Werte liegen in localStorage („__lms“), damit ein Neuladen wie ein neuer Start aus Moodle wirkt. */
-  const lmsMock = () => {
-    const K = '__lms', d = JSON.parse(localStorage.getItem(K) || '{}');
+     Der Stand kommt als Argument hinein, LMSCommit legt ihn in window.lmsSaved ab. Nicht in localStorage: Der ist bei file://
+     in Chromium 145 (Playwright 1.58) nach dem ersten Neuladen eines Tabs selten leer (unter Last etwa 1 von 200). */
+  const lmsMock = d => {
     const data = Object.assign({ 'cmi.core.student_name': 'Muster, Mia', 'cmi.core.student_id': '42', 'cmi.core.lesson_status': 'not attempted', 'cmi.interactions._count': '0' }, d);
-    const persist = () => localStorage.setItem(K, JSON.stringify(data));
+    const persist = () => { window.lmsSaved = Object.assign({}, data); };
     window.lmsLog = []; window.lmsData = data;
     window.API = { LMSInitialize: () => 'true', LMSFinish: () => { persist(); return 'true'; }, LMSCommit: () => { persist(); return 'true'; },
       LMSGetValue: k => data[k] ?? '', LMSGetLastError: () => '0', LMSGetErrorString: () => '', LMSGetDiagnostic: () => '',
@@ -459,7 +459,7 @@ async function run(browser, name, tmp) {
       } };
   };
   ctx = await newContext(browser); page = await newPage(ctx);
-  await page.addInitScript(lmsMock);
+  await page.addInitScript(lmsMock, {});
   await page.goto('file://' + path.join(sdir, 'index.html') + '?runde=3');
   await page.locator('.home').waitFor();
   ok(!(await page.locator('.profiles').count()), 'SCORM: keine Profilwahl');
@@ -479,9 +479,15 @@ async function run(browser, name, tmp) {
   const sus = JSON.parse(lms['cmi.suspend_data']);
   ok(lms['cmi.suspend_data'].length < 4000 && sus.cur.tippen === 4 && sus.r === 1 && !('log' in sus), 'SCORM: suspend_data kompakt (' + lms['cmi.suspend_data'].length + ' Zeichen), ohne Rohprotokoll');
   eq(await page.evaluate(() => lmsLog), [], 'SCORM: keine ungültigen Werte');
-  // anderes Gerät: lokaler Speicher der App leer, Stand kommt aus dem LMS
-  await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('ggs-lernapps')) localStorage.removeItem(k); });
-  await page.reload();
+  const saved = await page.evaluate(() => window.lmsSaved);
+  eq(saved, lms, 'SCORM: Stand am Rundenende mit LMSCommit gesichert');
+  eq(page.errors, [], 'keine Fehler in der Konsole');
+  eq(ctx.network, [], 'keine Netzwerkanfragen');
+  await ctx.close();
+  // anderes Gerät: frischer Browser ohne lokalen Speicher, Stand kommt aus dem LMS
+  ctx = await newContext(browser); page = await newPage(ctx);
+  await page.addInitScript(lmsMock, saved);
+  await page.goto('file://' + path.join(sdir, 'index.html') + '?runde=3');
   await page.locator('.home').waitFor();
   // der Stand aus suspend_data wird evtl. erst nach dem ersten Rendern gesetzt – auf die Stufe warten (langsamer CI-Rechner)
   await page.waitForFunction(() => (document.querySelector('.level-btn.is-sel b') || { textContent: '' }).textContent === '4', null, { timeout: 10000 }).catch(() => {});
