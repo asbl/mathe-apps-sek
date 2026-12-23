@@ -95,7 +95,7 @@ Für die Browser-Tests (nur Entwicklung) werden Node.js und Playwright gebraucht
 |---|---|---|
 | Kernlogik | `node tests/core.test.js` | Zahlwörter, Zufall, Speicher/Migration/Fallback, Profile, Export/Import, Rundenablauf, Stufenlogik, Phasenlogik, Leitner, Protokoll/Einstufung, SCORM-Stand |
 | Aufgaben | `node apps/<app>/tasks.test.js` | 10 000 Aufgaben je Modus × Stufe × Profil, Prüffunktion mit Fehlercodes |
-| Auslieferung | `python3 tests/check_dist.py` | Dateigröße (Ziel 400 KB, Obergrenze 800 KB; Komponenten-Module heben beides um ihr `platzKB` aus dem `.modul.json` an), keine Netzwerkzugriffe im Quelltext |
+| Auslieferung | `python3 tests/check_dist.py` | Dateigröße (Ziel 400 KB, Obergrenze 800 KB, Übersicht und Kursbaukasten 1200/1600 KB; Komponenten-Module heben beides um ihr `platzKB` aus dem `.modul.json` an), keine Netzwerkzugriffe im Quelltext |
 | Apps-Ordner | `python3 tests/apps_test.py` | `--apps`, `--dist`, `--web`, `LA_APPS`, doppelte Kennungen |
 | Browser | `node tests/e2e_<app>.js [--shots] [--webkit]` | Durchspielen per `file://` mit blockiertem Netz, Layout in 4 Formaten (Helfer in `tests/e2e_lib.js`) |
 
