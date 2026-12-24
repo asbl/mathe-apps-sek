@@ -230,15 +230,15 @@
           const right = shell.header && shell.header.querySelector('.top-right');
           const es = visible(shell.modes());
           if (right && es.length && !right.querySelector('.erk-home')) {
-            right.append(h('button', { type: 'button', class: 'top-btn erk-home', title: t('erk.home'), 'aria-label': t('erk.home'),
-              text: t('erk.home'), onclick: () => openHome(shell, es) }));
+            right.append(h('button', { type: 'button', class: 'top-btn erk-home', title: t('erk.home'), 'aria-label': t('erk.home'), onclick: () => openHome(shell, es) },
+              h('span', { class: 'erk-home-sym', 'aria-hidden': 'true', html: LA.icon('info') }), h('span', { class: 'erk-home-text', text: t('erk.home') })));
           }
         }
         return r;
       };
     },
     home({ shell, modes }) {
-      // Bewusst kein Knoten neben „Los“: Der Knopf sitzt in der Titelleiste (siehe start-Hook).
+      // Bewusst kein Knopf neben „Los“: Der Knopf sitzt in der Titelleiste (siehe start-Hook).
       return null;
     },
     feedback({ shell, res }) {

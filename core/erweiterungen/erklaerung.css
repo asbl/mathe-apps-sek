@@ -42,9 +42,11 @@
 /* Knopf „Erklärungen“ in der Titelleiste (start-Hook hängt ihn an .top-right an): kompakt und ohne Höhe im
    Inhaltsbereich. Der Startbildschirm füllt seine Höhe exakt aus, und ein Knopf neben „Los“ nähme dem
    Stufenwähler die Breite — die Stufen brächen um und der Bildschirm liefe über (gemessen bei 1024×768). */
-.top .erk-home{ flex:none; align-self:center; margin:0 .15rem; padding:.25rem .55rem; border:.1rem solid currentColor; border-radius:2rem; background:transparent; color:inherit; font:inherit; font-size:.85rem; font-weight:700; line-height:1.15; white-space:nowrap; cursor:pointer; }
+.top .erk-home{ flex:none; align-self:center; display:inline-flex; align-items:center; justify-content:center; gap:.3rem; min-width:48px; min-height:48px; margin:0 .15rem; padding:0 .7rem; border:.1rem solid currentColor; border-radius:2rem; background:transparent; color:inherit; font:inherit; font-size:max(1rem, 20px); font-weight:700; white-space:nowrap; cursor:pointer; }
 .top .erk-home:hover,.top .erk-home:active{ background:rgba(255,255,255,.22); }
-@media (max-width:520px){ .top .erk-home{ font-size:.72rem; padding:.2rem .4rem; } }
+.erk-home-sym{ display:none; }
+.erk-home-sym svg{ width:1.6rem; height:1.6rem; display:block; }
+@media (max-width:760px){ .top .erk-home{ padding:0; border-color:transparent; } .erk-home-sym{ display:block; } .erk-home-text{ display:none; } }
 /* Bilder aus dem Manifest */
 .erk-bild{ width:100%; flex:1 0 auto; align-self:stretch; min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.8rem; text-align:center; }
 .erk-svg{ height:auto; max-height:38vh; }
