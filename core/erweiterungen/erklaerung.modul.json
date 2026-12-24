@@ -1,5 +1,5 @@
 {
-  "stufe": 1,
+  "stufe": 2,
   "dateien": ["erweiterungen/erklaerung.js", "erweiterungen/erklaerung.css", "erweiterungen/erklaerung.texts.json"],
   "hooks": {"start": 1, "home": 1, "feedback": 1}
 }

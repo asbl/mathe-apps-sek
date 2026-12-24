@@ -406,6 +406,10 @@ body.embed .top-title{ font-size:1rem; }
   .np-display{ height:2.8rem; font-size:1.9rem; }
   .mascot{ width:3.6rem; }
 }
+/* Niedriges Querformat (z. B. 1024 × 700): flachere Zifferntasten, sonst schiebt sich eine hohe Eingabe über die Aufgabe */
+@media (min-aspect-ratio: 1/1) and (min-width: 761px) and (max-height: 720px){
+  .layout-side .round .np-key{ height:2.4rem; min-height:48px; }
+}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
   .gear.holding::after{ animation-duration:3s !important; }

@@ -39,3 +39,32 @@
 /* Knopf „Erklärung ansehen“ in der Rückmeldung: Symbolknopf in der Textzeile der Blase (inline), damit die Blase nicht höher wird und der Arbeitsbereich nicht überläuft */
 .bubble.has-inline .bubble-text{ flex:1 1 auto; min-width:0; }
 .bubble-row .erk-why{ margin:0 0 0 .3rem; background:var(--accent-soft); border:.1rem solid var(--line); }
+/* Bilder aus dem Manifest */
+.erk-bild{ width:100%; flex:1 0 auto; align-self:stretch; min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.8rem; text-align:center; }
+.erk-svg{ height:auto; max-height:38vh; }
+.erk-b-zeile{ font-size:1.5rem; font-weight:700; }
+.erk-b-zeile.is-hl{ color:var(--accent-d); }
+.erk-b-text{ font:700 15px var(--font, sans-serif); text-anchor:middle; fill:#2f3437; }
+.erk-b-text.is-bogen{ fill:#1565c0; }
+.erk-b-a{ fill:#c62f3f; }
+.erk-b-b{ fill:#2f6fc4; }
+.erk-b-voll{ fill:#e8a33d; stroke:#7a5410; stroke-width:1.5; }
+.erk-b-feld{ fill:#fff; stroke:#8a9399; stroke-width:1.5; }
+.erk-b-linie{ stroke:#2f3437; stroke-width:2; }
+.erk-b-bogen{ fill:none; stroke:#1565c0; stroke-width:2.5; }
+.erk-b-achse{ stroke:#6a1b9a; stroke-width:3; stroke-dasharray:6 4; }
+.erk-b-kurz{ stroke:#2f3437; stroke-width:6; stroke-linecap:round; }
+.erk-b-lang{ stroke:#c62f3f; stroke-width:3; stroke-linecap:round; }
+.erk-b-streifen{ width:100%; display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:.2rem 1rem; font-size:1.3rem; font-weight:700; }
+.erk-b-tab{ border-collapse:collapse; font-size:1.3rem; }
+.erk-b-tab th,.erk-b-tab td{ border:.1rem solid #8a9399; padding:.25rem .8rem; }
+.erk-b-tab th{ background:var(--accent-soft); }
+.erk-b-tab .is-hl,.erk-b-karten .is-hl{ background:#ffe3a3; font-weight:700; }
+.erk-b-karten{ display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; font-size:1.4rem; font-weight:700; }
+.erk-b-karten span{ min-width:2.8rem; padding:.35rem .6rem; border:.12rem solid #8a9399; border-radius:.6rem; background:#fff; }
+@media (max-width:600px){ .erk-b-zeile,.erk-b-karten,.erk-b-tab,.erk-b-streifen{ font-size:1.05rem; } .erk-bild{ gap:.4rem; } .erk-svg{ max-height:26vh; } }
+.erk:has(.erk-bild){ grid-template-columns:minmax(0,1fr); }      /* breite Bilder dürfen die Ebene nicht aufziehen */
+.erk-bild > *{ max-width:100%; }
+.erk-b-karten span{ overflow-wrap:anywhere; }
+@media (max-width:600px){ .erk-b-tab th,.erk-b-tab td{ padding:.15rem .35rem; } .erk-b-karten{ gap:.3rem; } .erk-b-karten span{ min-width:2rem; padding:.25rem .4rem; } }
+.erk-bild:has(.erk-svg ~ .erk-svg) .erk-svg{ max-height:19vh; }      /* zwei Bilder übereinander */
