@@ -273,9 +273,21 @@
       coach.say(t('setup.wait'), {});
     },
 
+    /** lock=1 mit einer Übung, die es hier nicht gibt (unbekannt, anderes Lernprofil, von der Lehrkraft ausgeblendet):
+        Hinweis statt Übersicht, sonst übt das Kind unbemerkt etwas anderes. */
+    linkMissing() { const p = shell.params; return !!(p.lock && p.modus && !shell.modes().some(m => m.id === p.modus)); },
+    showLinkMissing() {
+      const coach = shell.coach = new LA.feedback.Coach(shell.lp);
+      shell.round = null;
+      shell.setScreen('nolink', h('section', { class: 'screen home' }, coach.el), shell.fixedProfile ? {} : { back: () => shell.showProfiles() });
+      shell.currentText = () => t('link.missing');
+      coach.say(t('link.missing'), { state: 'think', speak: shell.autoSpeak() });
+    },
+
     showHome() {
       const missing = shell.missingSetting();
       if (missing) return shell.showSetup(missing);
+      if (shell.linkMissing()) return shell.showLinkMissing();
       const s = shell.session, modes = shell.modes();
       shell.round = null;
       let sel = modes.find(m => m.id === s.pdata.lastMode) || modes[0];

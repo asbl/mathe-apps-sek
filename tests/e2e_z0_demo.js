@@ -315,6 +315,10 @@ async function run(browser, name, tmp) {
   await page.locator('.bubble-actions .btn').click();
   const seqB = []; while (await page.locator('.round').count()) seqB.push((await solve(page)).key);
   eq(seqA.slice(0, 3), seqB.slice(0, 3), 'seed: gleiche Aufgabenfolge');
+  await page.goto(URL0 + '?modus=gibtsnicht&stufe=1&embed=1&lock=1');
+  ok(/kann hier nicht geöffnet werden/.test(await page.locator('.bubble-text').textContent()) && !(await page.locator('.mode-tile, .btn-go').count()), 'lock=1 mit unbekannter Übung: Hinweis statt Übersicht');
+  await page.goto(URL0 + '?modus=gibtsnicht&stufe=1&embed=1');
+  ok(await page.locator('.mode-tile').count() === 1, 'ohne lock: weiterhin die Übersicht');
   await page.goto(URL0 + '?modus=tippen&stufe=2&profil=Fuchs');
   ok(await page.locator('.profiles').count() === 1, 'ohne embed: erst Profilwahl');
   await page.locator('.profile-tile').click(); if (await page.locator('.lp-tile').count()) await page.locator('.lp-tile.is-last').click();
