@@ -1,5 +1,5 @@
 /* z0_demo – Wortkarte, Wortteile, Stellentafel, Punktebild */
-.wordcard{ display:flex; align-items:center; gap:.6rem; max-width:100%; padding:.6rem 1rem .6rem 1.2rem; border:.12rem solid var(--line); border-left:.6rem solid var(--accent); border-radius:.9rem; background:#fff; }
+.wordcard{ display:flex; align-items:center; gap:.6rem; max-width:100%; padding:.6rem 1rem .6rem 1.2rem; border:.12rem solid var(--line); border-radius:.9rem; background:#fff; }
 .word{ display:inline-flex; flex-wrap:wrap; align-items:flex-start; font-size:2.5rem; font-weight:700; line-height:1.15; overflow-wrap:anywhere; }
 .word .part{ display:inline-block; padding:0 .08em .05em; border-bottom:.22rem solid transparent; }
 .word .part + .part{ margin-left:.14em; }
