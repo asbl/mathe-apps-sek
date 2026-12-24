@@ -203,6 +203,15 @@
   /** Erklärungen, die zu den Übungen dieser Sitzung passen (oder zu keiner bestimmten Übung gehören) */
   const visible = modes => list().filter(e => !(e.modes || []).length || e.modes.some(m => modes.some(x => x.id === m)));
 
+  /** Öffnet die Erklärung(en) vom Startbildschirm: direkt bei einer, sonst als Auswahl-Dialog. */
+  const openHome = (shell, es) => {
+    if (es.length === 1) return erk.open(es[0].id, { shell, from: 'home' });
+    let dlg;
+    const body = h('div', { class: 'erk-pick' }, es.map(e => h('button', { type: 'button', class: 'btn erk-open', 'data-erk': e.id, text: e.title,
+      onclick: () => { dlg.close(); erk.open(e.id, { shell, from: 'home' }); } })));
+    dlg = shell.dialog({ title: t('erk.home'), body, cls: 'erk-dlg', actions: [{ label: t('erk.cancel'), esc: true }] });
+  };
+
   LA.ext.register({
     name: 'erklaerung',
     start(shell) {
@@ -210,17 +219,27 @@
       const q = new URLSearchParams((g.location && g.location.search) || '');
       const id = q.get('erklaerung'), n = parseInt(q.get('schritt'), 10);
       if (id && find(id)) setTimeout(() => erk.open(id, { shell, from: 'link', start: Number.isFinite(n) ? n - 1 : 0 }), 0);   // nach dem ersten Bildschirm
+      // Knopf in die Titelleiste statt neben „Los“: Der Startbildschirm füllt seine Höhe exakt aus, und ein
+      // Knopf neben „Los“ nähme dem Stufenwähler die Breite — die Stufen brächen um und der Bildschirm liefe
+      // über (gemessen bei 1024×768). renderHeader umhüllen, damit der Knopf auch nach Neu-Rendern der
+      // Titelleiste (z. B. Sound umschalten) erhalten bleibt; setScreen setzt shell.screen vor renderHeader.
+      const renderHeader = shell.renderHeader;
+      shell.renderHeader = function (opts) {
+        const r = renderHeader.call(this, opts);
+        if (shell.screen === 'home' && !shell.noread) {
+          const right = shell.header && shell.header.querySelector('.top-right');
+          const es = visible(shell.modes());
+          if (right && es.length && !right.querySelector('.erk-home')) {
+            right.append(h('button', { type: 'button', class: 'top-btn erk-home', title: t('erk.home'), 'aria-label': t('erk.home'),
+              text: t('erk.home'), onclick: () => openHome(shell, es) }));
+          }
+        }
+        return r;
+      };
     },
     home({ shell, modes }) {
-      const es = visible(modes || []);
-      if (!es.length || shell.noread) return null;
-      const pick = () => {
-        if (es.length === 1) return erk.open(es[0].id, { shell, from: 'home' });
-        const body = h('div', { class: 'erk-pick' }, es.map(e => h('button', { type: 'button', class: 'btn erk-open', 'data-erk': e.id, text: e.title,
-          onclick: () => { dlg.close(); erk.open(e.id, { shell, from: 'home' }); } })));
-        const dlg = shell.dialog({ title: t('erk.home'), body, cls: 'erk-dlg', actions: [{ label: t('erk.cancel'), esc: true }] });
-      };
-      return LA.symLabel(h('button', { type: 'button', class: 'btn erk-home', onclick: pick }), t('erk.home'), 'info');
+      // Bewusst kein Knoten neben „Los“: Der Knopf sitzt in der Titelleiste (siehe start-Hook).
+      return null;
     },
     feedback({ shell, res }) {
       const code = res && res.check && res.check.errorCode, hit = forError(code, res.task && res.task.mode);

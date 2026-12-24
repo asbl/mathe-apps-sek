@@ -39,6 +39,12 @@
 /* Knopf „Erklärung ansehen“ in der Rückmeldung: Symbolknopf in der Textzeile der Blase (inline), damit die Blase nicht höher wird und der Arbeitsbereich nicht überläuft */
 .bubble.has-inline .bubble-text{ flex:1 1 auto; min-width:0; }
 .bubble-row .erk-why{ margin:0 0 0 .3rem; background:var(--accent-soft); border:.1rem solid var(--line); }
+/* Knopf „Erklärungen“ in der Titelleiste (start-Hook hängt ihn an .top-right an): kompakt und ohne Höhe im
+   Inhaltsbereich. Der Startbildschirm füllt seine Höhe exakt aus, und ein Knopf neben „Los“ nähme dem
+   Stufenwähler die Breite — die Stufen brächen um und der Bildschirm liefe über (gemessen bei 1024×768). */
+.top .erk-home{ flex:none; align-self:center; margin:0 .15rem; padding:.25rem .55rem; border:.1rem solid currentColor; border-radius:2rem; background:transparent; color:inherit; font:inherit; font-size:.85rem; font-weight:700; line-height:1.15; white-space:nowrap; cursor:pointer; }
+.top .erk-home:hover,.top .erk-home:active{ background:rgba(255,255,255,.22); }
+@media (max-width:520px){ .top .erk-home{ font-size:.72rem; padding:.2rem .4rem; } }
 /* Bilder aus dem Manifest */
 .erk-bild{ width:100%; flex:1 0 auto; align-self:stretch; min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.8rem; text-align:center; }
 .erk-svg{ height:auto; max-height:38vh; }
