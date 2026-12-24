@@ -325,6 +325,56 @@ async function run(browser, name, tmp) {
   eq(await page.evaluate(() => [document.body.dataset.lp, LA.shell.round.level, LA.shell.round.size]), ['Fuchs', 2, 6], 'modus/stufe/profil ohne embed');
   eq(page.errors, [], 'keine Fehler in der Konsole');
 
+  section('Ansichten: kern, ueben, voll (core/ansicht.js)');
+  const LINK = '?profil=S&modus=tippen&stufe=2&runde=2&seed=ansicht', bub = () => page.locator('.bubble-text').textContent();
+  const teile = async () => { const o = {}; for (const [k, q] of Object.entries({ figur: '.mascot', punkte: '.progress', titel: '.top-title', zahnrad: '.gear', link: '.top-btn.link', zurueck: '.top-btn[aria-label="Zurück"]' })) o[k] = await page.locator(q + ':visible').count(); return Object.keys(o).filter(k => o[k]); };
+  await page.goto(URL0 + LINK);
+  ok(await page.locator('.profiles').count() === 1, 'ohne Angabe: Profilwahl wie bisher');
+  await page.goto(URL0 + LINK + '&embed=1&ansicht=voll');
+  eq(await teile(), ['figur', 'punkte', 'titel', 'zurueck'], 'voll eingebettet: wie bisher');
+
+  await page.goto(URL0 + LINK + '&ansicht=kern');
+  ok(await page.locator('.round').count() === 1, 'kern: Aufgabe sofort, ohne Profil- und Übungsauswahl');
+  eq([await teile(), await page.locator('.top .help').count()], [[], 1], 'kern: ohne Rahmen, der Hilfeknopf bleibt');
+  if (full) await shotAll(page, 'ansicht_kern');
+  let ta = await task(page);
+  await type(page, wrongFor(ta.solution));
+  eq([await bub(), await page.locator('.bubble-actions .btn').count()], ['Noch nicht richtig.', 0], 'kern, 1. Fehler: knapp');
+  await type(page, wrongFor(ta.solution));
+  eq([await bub(), await page.locator('.bubble-actions .btn').allTextContents(), await page.locator('.stage.has-hint').count()], ['Noch nicht richtig.', ['Tipp'], 0], 'kern, 2. Fehler: Tipp auf Knopfdruck');
+  await page.locator('.top .help').click();
+  ok(await page.locator('.stage.has-hint').count() === 1 && await page.evaluate(() => !!LA.shell.round.task), 'kern: der Hilfeknopf zeigt erst den Tipp, nicht gleich die Lösung');
+  await type(page, wrongFor(ta.solution));
+  eq([await page.locator('.bubble-actions .btn').allTextContents(), await page.locator('.np-ok').textContent(), await page.locator('.stage.has-solution').count()], [['Lösung'], 'Weiter', 0], 'kern, 3. Fehler: Lösung auf Knopfdruck oder weiter');
+  await page.locator('.bubble-actions .btn').click();
+  eq([await page.locator('.stage.has-solution').count(), await page.locator('.np-display').textContent(), await page.locator('.np-ok').textContent()], [1, String(ta.solution), 'Verstanden'], 'kern: Lösung mit Weg');
+  await page.locator('.np-ok').click();
+  ta = await task(page); await type(page, ta.solution);
+  eq(await bub(), 'Richtig.', 'kern: Rückmeldung ohne Lob');
+  await page.locator('.np-ok').click();
+  eq([await page.locator('.result h2').textContent(), await page.locator('.result-count').textContent(), await page.locator('.stars, .bubble:visible').count(), await page.locator('.result-actions .btn').allTextContents()],
+    ['Fertig', '1 von 2 Aufgaben ohne Hilfe richtig.', 0, ['Noch eine Runde']], 'kern: Ergebnis ohne Wiederholung, Sterne und Figur');
+  if (full) await shotAll(page, 'ansicht_kern_ergebnis');
+
+  await page.goto(URL0 + LINK + '&ansicht=ueben');
+  eq(await teile(), ['punkte'], 'ueben: Fortschrittspunkte, sonst kein Rahmen');
+  ta = await task(page);
+  await type(page, wrongFor(ta.solution)); await type(page, wrongFor(ta.solution));
+  eq([await page.locator('.stage.has-hint').count(), await page.locator('.bubble-actions .btn').count()], [1, 0], 'ueben: Tipp erscheint von selbst');
+  if (full) await shotAll(page, 'ansicht_ueben_tipp');
+  await type(page, ta.solution); eq(await bub(), 'Richtig.', 'ueben: Rückmeldung ohne Lob'); await page.locator('.np-ok').click();
+  await solve(page);
+  ok((await task(page)).rep, 'ueben: Aufgabe mit Hilfe kommt noch einmal');
+  await solve(page);
+  ok(await page.locator('.result').count() === 1 && !(await page.locator('.stars').count()), 'ueben: Ergebnis ohne Sterne');
+
+  await page.goto(URL0 + LINK + '&ansicht=kern&mit=figur,punkte');
+  eq(await teile(), ['figur', 'punkte'], 'mit=figur,punkte schaltet einzelne Bausteine zu');
+  await page.goto(URL0 + LINK.replace('tippen', 'gibtsnicht') + '&ansicht=kern');
+  ok(/kann hier nicht geöffnet werden/.test(await bub()), 'kern mit unbekannter Übung: Hinweis');
+  await page.goto(URL0 + '?ansicht=kern');
+  ok(await page.locator('.mode-tile').count() > 0 && !(await page.locator('.mascot, .profiles').count()), 'kern ohne Übung im Link: Übungsauswahl, ohne Profilwahl');
+
   section('Gast wählt die Stufe');
   { const gctx = await newContext(browser), page = await newPage(gctx);     // eigenes Fenster: die Abschnitte danach nutzen das bisherige weiter
   const lpNow = () => page.evaluate(() => [LA.shell.lp, document.body.dataset.lp]);

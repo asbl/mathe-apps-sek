@@ -355,7 +355,17 @@ html.layout-side{ font-size:clamp(20px, min(1.9vw, 2.6vh), 30px); }
 }
 
 /* ---------- Einbettung ---------- */
+/* Ansicht ohne Kopfzeile (core/ansicht.js): nur Vorlesen und Hilfe, ohne farbigen Balken */
+.top.is-schlicht{ min-height:0; background:transparent; color:var(--accent-d); }
+.top.is-schlicht .top-btn{ color:inherit; }
+.top.is-schlicht .ibtn:focus-visible{ outline-color:var(--accent-d); }
+.progress[hidden]{ display:none; }
+.coach.ohne-figur,.layout-side .round.has-pad .coach.ohne-figur{ min-height:0; }
+.coach.ohne-figur .bubble:not([hidden]){ display:flex; flex-wrap:wrap; align-items:center; gap:.2rem .4rem; border-radius:.8rem; }      /* Knopf neben dem Text: auf Handys bleibt er sichtbar */
+.coach.ohne-figur .bubble-actions:not(:empty){ margin:0; }
+.coach.ohne-figur .bubble-actions .btn-small{ padding:.2rem .5rem; }
 body.embed .top{ min-height:2.6rem; }
+body.embed .top.is-schlicht{ min-height:0; }
 @media (max-width:32rem){ .top .chip-name, .top-btn.full{ display:none; } }   /* Handy hochkant: alle Knöpfe der Kopfzeile bleiben erreichbar */
 body.embed .top-title{ font-size:1rem; }
 

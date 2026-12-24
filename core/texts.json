@@ -47,6 +47,10 @@
   "round.understood": "Verstanden",
   "round.ok": ["Richtig!", "Genau.", "Das stimmt."],
   "round.again": {"text": "Schau noch einmal genau hin.", "spoken": "Schau noch einmal genau hin. Versuche es noch einmal."},
+  "round.ok.kurz": "Richtig.",
+  "round.again.kurz": "Noch nicht richtig.",
+  "round.hint.show": "Tipp",
+  "round.solution.show": "Lösung",
   "round.hint": "Schau dir die Hilfe an. Versuche es noch einmal.",
   "round.solution": "So geht es. Schau dir den Weg an.",
   "round.repeat": "Diese Aufgaben üben wir noch einmal.",
@@ -60,6 +64,7 @@
   "easier.no": "Nein, weiter",
 
   "result.title": "Runde geschafft",
+  "result.done": "Fertig",
   "result.stars": "{n} von 3 Sternen",
   "result.count": "{correct} von {total} Aufgaben ohne Hilfe richtig.",
   "result.3": "Stark! Das kannst du sicher.",

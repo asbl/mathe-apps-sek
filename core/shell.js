@@ -4,7 +4,7 @@
 (function (g) {
   'use strict';
   const LA = g.LA = g.LA || {};
-  const h = (...a) => LA.h(...a), t = (...a) => LA.t(...a);
+  const h = (...a) => LA.h(...a), t = (...a) => LA.t(...a), an = b => LA.ansicht.an(b);      // an('figur'): zeigt die gewählte Ansicht diesen Baustein? (core/ansicht.js)
 
   const shell = {
     session: null,       // { profile, lp, pdata }
@@ -22,6 +22,7 @@
       LA.storage.init(preset ? m.id + '~' + LA.preset.key(preset) : m.id, lv ? false : undefined);       // eigener Speicherbereich, die normale App bleibt unberührt
       LA.profiles.load();
       if (preset) { LA.preset.applySettings(LA.profiles.settings, preset, m); LA.preset.applyParams(shell.params, preset); }
+      if (!an('auswahl') && shell.params.modus) shell.params.lock = true;          // ohne Übungsauswahl bleibt es bei der verlinkten Übung
       const s = LA.profiles.settings;
       LA.feedback.soundOn = !!s.sound;
       LA.speech.enabled = !!s.speech;
@@ -36,6 +37,7 @@
       shell.toastEl = h('div', { class: 'toast', role: 'status', 'aria-live': 'polite', hidden: true });
       root.replaceChildren(shell.header, shell.main, shell.toastEl);
       document.body.classList.toggle('embed', shell.params.embed);
+      document.body.dataset.ansicht = LA.ansicht.wahl.name;
       document.documentElement.classList.toggle('layout-side', m.layout === 'side');      // Material links in voller Höhe, Aufgabe und Eingabe rechts
       document.addEventListener('keydown', e => { if (e.key === 'Escape') { const o = document.querySelector('.overlay:last-of-type [data-esc]'); if (o) o.click(); } });
 
@@ -47,11 +49,11 @@
         if (!p) p = LA.profiles.add({ id: student.id, name: student.name, lp: shell.params.profil || 'S' });
         return shell.selectProfile(p);
       }
-      if (shell.params.embed) return shell.selectProfile(LA.profiles.guest());
+      if (shell.params.embed || !an('auswahl')) return shell.selectProfile(LA.profiles.guest());
       shell.showProfiles();
     },
 
-    get fixedProfile() { return shell.params.embed || LA.scorm.active || LA.lv.active; },
+    get fixedProfile() { return shell.params.embed || !an('auswahl') || LA.scorm.active || LA.lv.active; },
     get lp() { return shell.session ? shell.session.lp : (shell.params.profil || 'S'); },
     /** Q2: Kind kann noch nicht lesen → alles wird vorgelesen, Knöpfe zeigen Symbole. */
     get noread() { return shell.session ? !!shell.session.noread : !!shell.params.nichtleser; },
@@ -105,12 +107,12 @@
     /* ---------- Kopfzeile ---------- */
     renderHeader(opts) {
       opts = opts || {};
-      const m = shell.manifest, s = shell.session, slim = shell.params.embed || shell.params.werkzeug;
+      const m = shell.manifest, s = shell.session, kopf = an('kopf'), slim = shell.params.embed || shell.params.werkzeug || !kopf;
       document.body.dataset.lp = shell.lp;
       document.body.classList.toggle('noread', shell.noread);
       const left = h('div', { class: 'top-left' });
       if (opts.back) left.append(LA.iconBtn('back', t('top.back'), opts.back, 'top-btn'));
-      left.append(h('h1', { class: 'top-title', text: m.title }));
+      left.append(h('h1', { class: kopf ? 'top-title' : 'sr-only', text: m.title }));
       const right = h('div', { class: 'top-right' });
       if (s && !slim) {
         const chip = h('button', { type: 'button', class: 'chip', 'aria-label': t('top.profile', { name: s.profile.name }), disabled: shell.fixedProfile || shell.screen === 'round',
@@ -131,7 +133,7 @@
         shell.renderHeader(opts);
       }, 'top-btn sound');
       snd.setAttribute('aria-pressed', String(LA.feedback.soundOn));
-      right.append(snd);
+      if (kopf) right.append(snd);
       const inLv = LA.lv.active;      // LearningView: keine Links zu anderen Apps, keine Downloads, Einstellungen über die Aufgabe
       if (!slim && !inLv && !LA.data.build.scorm && (LA.data.related || []).length) right.append(LA.iconBtn('more', t('top.more'), () => shell.showRelated(), 'top-btn more'));
       if (!slim && !inLv) right.append(LA.iconBtn('qr', t('top.link'), () => LA.link.open(), 'top-btn link'));
@@ -143,6 +145,7 @@
         LA.teacher.attach(gear);
         right.append(gear);
       }
+      shell.header.classList.toggle('is-schlicht', !kopf);
       shell.header.replaceChildren(left, right);
       shell.headerOpts = opts;
     },
@@ -353,7 +356,8 @@
     },
 
     onHelp() {
-      if (shell.screen === 'round' && shell.round && shell.round.task && !shell.busy) {
+      if (shell.screen === 'round' && shell.offen) shell.offen();                        // Tipp oder Lösung liegt schon bereit
+      else if (shell.screen === 'round' && shell.round && shell.round.task && !shell.busy) {
         const res = shell.round.help();
         if (res) shell.react(res);
       } else if (shell.coach && shell.screen === 'home') shell.coach.say(t('home.help'), { state: 'point', speak: true });
@@ -374,14 +378,15 @@
       shell.modeMeta = meta;
       shell.mode = mode;
       shell.round = new LA.engine.Round({
-        appId: shell.manifest.id, modeId, mode, level, lp: shell.lp, size: p.runde || meta.size /* feste Rundenlänge einer Übungsform */ || LA.profiles.roundSize(shell.lp), rng: LA.rng.mulberry32(seed),
+        appId: shell.manifest.id, modeId, mode, level, lp: shell.lp, size: p.runde || meta.size /* feste Rundenlänge einer Übungsform */ || LA.profiles.roundSize(shell.lp), rng: LA.rng.mulberry32(seed), wiederholen: an('wiederholung'),
         competence: ((shell.manifest.competences || []).find(c => (c.modes || []).includes(modeId)) || {}).id,
         onLog: entry => { LA.log.add(s.pdata, entry); shell.save(); LA.scorm.interaction(entry); LA.ext.task(entry, shell); }
       });
       shell.round.seed = seed;
 
       const side = LA.profiles.settings.numpadSide === 'left' ? 'left' : 'right';
-      shell.progress = h('div', { class: 'progress', role: 'img' });
+      shell.offen = null;
+      shell.progress = h('div', { class: 'progress', role: 'img', hidden: !an('punkte') });
       shell.promptEl = h('p', { class: 'prompt' });
       shell.stage = h('div', { class: 'stage' });
       shell.patternEl = h('p', { class: 'pattern', hidden: true });
@@ -396,7 +401,7 @@
       shell.currentText = () => shell.promptEl.textContent;
 
       const key = modeId + ':' + level;
-      if ((shell.lp === 'F' || shell.params.beispiel) && shell.exampleFn(mode) && !shell.exampleShown[key]) { shell.exampleShown[key] = true; shell.showExample(); }
+      if (((shell.lp === 'F' && an('beispiel')) || shell.params.beispiel) && shell.exampleFn(mode) && !shell.exampleShown[key]) { shell.exampleShown[key] = true; shell.showExample(); }
       else shell.nextTask();
     },
 
@@ -458,6 +463,7 @@
     nextTask() {
       const r = shell.round, s = LA.profiles.settings;
       shell.busy = false;
+      shell.offen = null;
       const wasRepeat = r.inRepeats;
       const task = r.next();
       if (!task) return shell.finishRound();
@@ -526,14 +532,21 @@
       const inp = shell.inp || {}, mark = k => inp.mark && inp.mark(k), retry = () => inp.retry && inp.retry();
       const hint = n => (task.hints || []).find(x => x.stage === n) || {};
       const more = res.result === 'ok' ? [] : LA.ext.feedback({ shell, res });         // Knöpfe aus Erweiterungen, z. B. „Erklärung ansehen“
+      // Ohne den Baustein „hilfe“ erscheinen Tipp und Lösung nach einem Fehler erst auf Knopfdruck; die Wertung bleibt gleich.
+      shell.offen = null;
+      const zeigen = (label, fn) => {
+        if (an('hilfe') || !res.check) return fn();
+        shell.offen = () => { shell.offen = null; fn(); };
+        coach.say(t('round.again.kurz'), { state: 'think', kind: 'again', actions: [{ label: t(label), cls: 'btn-small', onclick: () => shell.offen && shell.offen() }] });
+      };
       shell.drawProgress();
       if (mode.onResult) mode.onResult(task, res, ctx);          // z. B. Leitner-Kartei fortschreiben (auch bei falscher Antwort)
       if (res.result === 'ok') {
         shell.busy = true;
         mark('ok');
         shell.stage.classList.add('fb-ok');
-        const praise = res.check.praise || (mode.praise && mode.praise(task, ctx)) || t('round.ok', null, shell.round.stepIndex);
-        coach.say(praise, { state: 'ok', kind: 'ok', spoken: res.check.praiseSpoken });
+        const praise = !an('lob') ? t('round.ok.kurz') : res.check.praise || (mode.praise && mode.praise(task, ctx)) || t('round.ok', null, shell.round.stepIndex);
+        coach.say(praise, { state: 'ok', kind: 'ok', spoken: an('lob') ? res.check.praiseSpoken : undefined });
         LA.feedback.tone();
         shell.confirm(t('round.next'), () => shell.afterTask());
         if (mode.afterOk) mode.afterOk(task, ctx, shell.round.last, res);
@@ -541,28 +554,34 @@
         mark('again'); retry();
         // Die App kann den erkannten Fehler schon beim ersten Mal in einem kurzen Satz benennen (check.tip).
         const tip = res.check && typeof res.check.tip === 'string' && res.check.tip ? res.check.tip : null;
-        coach.say(tip || t('round.again'), { state: 'think', kind: 'again', spoken: tip || LA.ts('round.again'), actions: more });
+        const again = an('hilfe') ? 'round.again' : 'round.again.kurz';
+        coach.say(tip || t(again), { state: 'think', kind: 'again', spoken: tip || LA.ts(again), actions: an('hilfe') ? more : [] });
       } else if (res.result === 'hint1') {
         if (res.check) { mark('again'); retry(); }
-        const hi = hint(1);
-        shell.stage.classList.add('has-hint');
-        if (mode.applyHint) mode.applyHint(hi, task, ctx);
-        coach.say(hi.text || t('round.hint'), { state: 'point', kind: 'hint', speak: shell.autoSpeak(), spoken: hi.spoken, actions: more });
+        zeigen('round.hint.show', () => {
+          const hi = hint(1);
+          shell.stage.classList.add('has-hint');
+          if (mode.applyHint) mode.applyHint(hi, task, ctx);
+          coach.say(hi.text || t('round.hint'), { state: 'point', kind: 'hint', speak: shell.autoSpeak(), spoken: hi.spoken, actions: more });
+        });
       } else if (res.result === 'solution') {
         shell.busy = true;
-        const hi = hint(2);
-        shell.stage.classList.add('has-hint', 'has-solution');
-        if (mode.applyHint) mode.applyHint(hi, task, ctx);
-        if (inp.solution) inp.solution(task);
-        coach.say(hi.text || t('round.solution'), { state: 'point', kind: 'hint', speak: shell.autoSpeak(), spoken: hi.spoken, actions: more });
-        shell.confirm(t('round.understood'), () => shell.afterTask(), 'check');
+        zeigen('round.solution.show', () => {
+          const hi = hint(2);
+          shell.stage.classList.add('has-hint', 'has-solution');
+          if (mode.applyHint) mode.applyHint(hi, task, ctx);
+          if (inp.solution) inp.solution(task);
+          coach.say(hi.text || t('round.solution'), { state: 'point', kind: 'hint', speak: shell.autoSpeak(), spoken: hi.spoken, actions: more });
+          shell.confirm(t('round.understood'), () => shell.afterTask(), 'check');
+        });
+        if (shell.offen) { mark('again'); shell.confirm(t('round.next'), () => shell.afterTask()); }
       }
     },
 
     /** Zwischen zwei Aufgaben: nach 3 Fehlern in Folge freundlich Material (frühere Phase) oder die vorherige Stufe anbieten. */
     afterTask() {
       const r = shell.round;
-      if (!shell.params.lock && !r.finished && r.wantsEasier()) {
+      if (an('empfehlung') && !shell.params.lock && !r.finished && r.wantsEasier()) {
         const fb = LA.engine.fallbackMode(shell.manifest, r.modeId, r.lp, LA.profiles.settings);
         const ls = shell.levels(r.modeId), i = ls.findIndex(l => l.id === r.level);
         const lower = i > 0 ? ls[i - 1].id : null;
@@ -595,13 +614,13 @@
       const stars = h('div', { class: 'stars', role: 'img', 'aria-label': t('result.stars', { n: sum.stars }) });
       stars.innerHTML = [0, 1, 2].map(i => '<span class="star ' + (i < sum.stars ? 'is-on' : '') + '">' + LA.icon(i < sum.stars ? 'star' : 'star-empty') + '</span>').join('');
       const coach = shell.coach = new LA.feedback.Coach(r.lp);
-      const text = (shell.mode.resultText && shell.mode.resultText(sum, shell.ctx())) || t('result.' + sum.stars);
+      const text = !an('sterne') ? t('result.done') : (shell.mode.resultText && shell.mode.resultText(sum, shell.ctx())) || t('result.' + sum.stars);
       const count = t('result.count', { correct: sum.correct, total: sum.total });
       shell.currentText = () => text + ' ' + count;
       const advice = h('div', { class: 'advice' });
       const locked = shell.params.lock;
       const levelNo = id => LA.engine.levels(shell.manifest, r.modeId).findIndex(l => l.id === id) + 1;
-      if (shell.params.stufeFest) { adv.up = null; adv.down = null; }      // Kursbaukasten: Stufe festgehalten, keine Empfehlung
+      if (shell.params.stufeFest || !an('empfehlung')) { adv.up = null; adv.down = null; }      // Kursbaukasten: Stufe festgehalten, keine Empfehlung
       if (!locked && adv.up != null) {
         advice.append(h('p', { text: t('result.up', { n: levelNo(adv.up) }) }),
           h('button', { type: 'button', class: 'btn btn-primary', text: t('result.up.yes', { n: levelNo(adv.up) }), onclick: () => shell.startRound(r.modeId, adv.up) }));
@@ -615,10 +634,11 @@
         locked ? null : LA.symLabel(h('button', { type: 'button', class: 'btn', onclick: () => shell.showHome() }), t('result.other'), 'home'),
         ...ext.buttons);
       const node = h('section', { class: 'screen result' },
-        h('div', { class: 'result-card' }, h('h2', { text: t('result.title') }), stars, h('p', { class: 'result-count', text: count }), advice.childNodes.length ? advice : null, buttons),
+        h('div', { class: 'result-card' }, h('h2', { text: t(an('sterne') ? 'result.title' : 'result.done') }), an('sterne') ? stars : null, h('p', { class: 'result-count', text: count }), advice.childNodes.length ? advice : null, buttons),
         coach.el);
       const back = ext.back || (locked && shell.fixedProfile ? null : () => shell.showHome());
       shell.setScreen('result', node, back ? { back } : {});
+      if (!an('sterne')) return shell.autoSpeak() ? LA.speech.speak(shell.currentText()) : undefined;
       coach.say(text, { state: sum.stars >= 2 ? 'ok' : 'neutral', kind: 'info', speak: shell.autoSpeak() });
       if (sum.stars >= 2) LA.feedback.tone();
     },

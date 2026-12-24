@@ -6,7 +6,7 @@
   const LA = g.LA = g.LA || {};
 
   class Round {
-    /** opts: { appId, modeId, mode:{generate,check,variant?,label?}, level, lp, size, rng, now?, competence? } */
+    /** opts: { appId, modeId, mode:{generate,check,variant?,label?}, level, lp, size, rng, now?, competence?, wiederholen? } – wiederholen:false: Aufgaben mit Hilfe kommen nicht noch einmal */
     constructor(opts) {
       Object.assign(this, opts);
       this.now = opts.now || (() => Date.now());
@@ -108,7 +108,7 @@
       if (task.rep) this.repDone++;
       else {
         this.done++;
-        if (st.hint > 0 || !ok) { this.repeats.push(task); this.helped.add(task.key); }
+        if ((st.hint > 0 || !ok) && this.wiederholen !== false) { this.repeats.push(task); this.helped.add(task.key); }
       }
       this.failStreak = (ok && st.hint === 0) ? 0 : this.failStreak + 1;
       this.prev = task;
