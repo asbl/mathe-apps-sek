@@ -6,13 +6,28 @@
   LA.FORMAT_VERSION = 1;
   LA.data = g.LA_DATA || LA.data || { manifest: {}, texts: {}, assets: { mascots: {}, icons: {} }, build: {} };
 
+  /** „1 Kugeln“ → „1 Kugel“: Zahlen werden in Texte eingesetzt, hier stimmen Einzahl und Verb wieder.
+   *  Nur bekannte Mehrzahlformen direkt nach einer alleinstehenden 1 (nicht nach 11, 0,1 oder „5 · 1“). */
+  const EINS = { Kugeln: 'Kugel', Stangen: 'Stange', Zeilen: 'Zeile', Augen: 'Auge', Karten: 'Karte', Murmeln: 'Murmel', Perlen: 'Perle', Schritte: 'Schritt', Sekunden: 'Sekunde',
+    Reihen: 'Reihe', Stellen: 'Stelle', Quadrate: 'Quadrat', Stücke: 'Stück', Minuten: 'Minute', Tage: 'Tag', Wochen: 'Woche', Stimmen: 'Stimme', Möglichkeiten: 'Möglichkeit', Teile: 'Teil',
+    Nachkommastellen: 'Nachkommastelle', Fische: 'Fisch', Bälle: 'Ball', Enten: 'Ente', Herzen: 'Herz', Birnen: 'Birne', Äpfel: 'Apfel', Autos: 'Auto', Punkte: 'Punkt', Sterne: 'Stern', Kreise: 'Kreis' };
+  const ADJ = '(?:(?:rote|blaue|gelbe|grüne|ganze|volle) )?', ENDE = '(?![A-Za-zÄÖÜäöüß])';
+  const MEHR = new RegExp('(?<![\\d,.])(?<![\\d)] [·+−:] )\\b1 (' + ADJ + ')(' + Object.keys(EINS).join('|') + ')' + ENDE, 'g');
+  const EINZ = '1 ' + ADJ + '(?:' + Object.values(EINS).join('|') + ')' + ENDE, VERB = { sind: 'ist', bleiben: 'bleibt', gehen: 'geht', kommen: 'kommt', liegen: 'liegt', fehlen: 'fehlt' };
+  const VOR = new RegExp('\\b(sind|bleiben|gehen|kommen|liegen|fehlen)( es)? (?=' + EINZ + ')|\\b(sind|bleiben|gehen|kommen)( es)? (?=1(?: weg| dazu|\\.(?!\\d)))', 'g');
+  const NACH = new RegExp('(' + EINZ + ') (sind|bleiben|gehen|kommen|liegen|fehlen)\\b', 'g');
+  LA.einzahl = function (s) {
+    if (!/(^|\D)1[ .]/.test(s)) return s;
+    return s.replace(MEHR, (m, adj, wort) => '1 ' + adj + EINS[wort]).replace(VOR, (m, a, es, b, es2) => VERB[a || b] + (es || es2 || '') + ' ').replace(NACH, (m, was, verb) => was + ' ' + VERB[verb]);
+  };
+
   /** Text aus texts.json (Kern + App). Platzhalter {name}; Listen liefern das Element idx (Standard 0). */
   LA.t = function (key, vars, idx) {
     let s = (LA.data.texts || {})[key];
     if (s == null) return key;
     if (s && typeof s === 'object' && !Array.isArray(s)) s = s.text;          // Q2: { text, spoken }
     if (Array.isArray(s)) s = s[(idx || 0) % s.length];
-    return String(s).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? vars[k] : m));
+    return LA.einzahl(String(s).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? vars[k] : m)));
   };
 
   /** Q2: Vorlese-Fassung eines Textes (Feld „spoken“ in texts.json, für Kinder, die noch nicht lesen), sonst der Text. */
@@ -20,7 +35,7 @@
     const s = (LA.data.texts || {})[key];
     if (s && typeof s === 'object' && !Array.isArray(s) && s.spoken != null) {
       const v = Array.isArray(s.spoken) ? s.spoken[(idx || 0) % s.spoken.length] : s.spoken;
-      return String(v).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? vars[k] : m));
+      return LA.einzahl(String(v).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? vars[k] : m)));
     }
     return LA.t(key, vars, idx);
   };

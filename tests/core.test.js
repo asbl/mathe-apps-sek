@@ -419,4 +419,23 @@ test('ext: Haken, Ergebnisknöpfe zusammengeführt, Fehler hält nicht an', () =
   } finally { console.error = err; }
 });
 
+test('einzahl: „1 Kugeln“ wird „1 Kugel“, das Verb passt sich an', () => {
+  const f = LA.einzahl;
+  assert.strictEqual(f('1 Kugeln'), '1 Kugel');
+  assert.strictEqual(f('1 rote Kugeln'), '1 rote Kugel');
+  assert.strictEqual(f('1 Tage'), '1 Tag');
+  assert.strictEqual(f('1 Karte'), '1 Karte');
+  assert.strictEqual(f('11 Kugeln'), '11 Kugeln');
+  assert.strictEqual(f('0,1 Kugeln'), '0,1 Kugeln');
+  assert.strictEqual(f('5 · 1 Kugeln'), '5 · 1 Kugeln');
+  assert.strictEqual(f('Es sind 1 Kugel da.'), 'Es ist 1 Kugel da.');
+  assert.strictEqual(f('1 Kugel sind da.'), '1 Kugel ist da.');
+  assert.strictEqual(f('Es bleiben 1 Schritt übrig.'), 'Es bleibt 1 Schritt übrig.');
+  assert.strictEqual(f('Links sind 3.'), 'Links sind 3.');
+  LA.data.texts['test.einzahl'] = 'Es sind {n} Kugeln da.';
+  assert.strictEqual(LA.t('test.einzahl', { n: 1 }), 'Es ist 1 Kugel da.');
+  assert.strictEqual(LA.t('test.einzahl', { n: 2 }), 'Es sind 2 Kugeln da.');
+  delete LA.data.texts['test.einzahl'];
+});
+
 console.log(n + ' Tests bestanden (Kern).');
