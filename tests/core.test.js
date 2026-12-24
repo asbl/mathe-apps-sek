@@ -4,7 +4,7 @@ const assert = require('assert');
 const path = require('path');
 const core = f => require(path.join(__dirname, '..', 'core', f));
 globalThis.LA_DATA = { manifest: {}, texts: require('../core/texts.json'), assets: { mascots: {}, icons: {} }, build: {} };
-['base.js', 'rng.js', 'speech.js', 'storage.js', 'profiles.js', 'log.js', 'engine.js', 'embed.js', 'ext.js', 'preset.js', 'scorm.js', 'hefte.js'].forEach(core);
+['base.js', 'rng.js', 'speech.js', 'storage.js', 'profiles.js', 'log.js', 'engine.js', 'embed.js', 'ansicht.js', 'ext.js', 'preset.js', 'scorm.js', 'hefte.js'].forEach(core);
 const LA = globalThis.LA;
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log('  ✔ ' + name); };
@@ -59,6 +59,26 @@ test('rng: mulberry32 ist reproduzierbar, Grenzen stimmen', () => {
   const f = LA.rng.fair.int(1, 6); assert.ok(f >= 1 && f <= 6);
 });
 
+test('ansicht: ohne Angabe voll, Bausteine zuschaltbar', () => {
+  const A = LA.ansicht, mit = s => { A.wahl = A.parse(s); return A.BAUSTEINE.filter(b => A.an(b)); }, vorher = A.wahl;
+  assert.deepStrictEqual(mit(''), A.BAUSTEINE);
+  assert.deepStrictEqual(mit('?ansicht=gibtsnicht'), A.BAUSTEINE);
+  assert.deepStrictEqual(mit('?ansicht=constructor'), A.BAUSTEINE);
+  assert.deepStrictEqual(mit('?ansicht=kern'), []);
+  assert.deepStrictEqual(mit('?ansicht=ueben'), ['hilfe', 'wiederholung', 'punkte', 'beispiel']);
+  assert.deepStrictEqual(mit('?ansicht=Kern&mit=figur,%20punkte,quatsch'), ['punkte', 'figur']);
+  A.wahl = vorher;
+});
+test('Runde ohne Wiederholung: Aufgaben mit Hilfe kommen nicht noch einmal', () => {
+  const lauf = wiederholen => {
+    let n = 0;
+    const r = new LA.engine.Round({ appId: 'x', modeId: 'm', level: 1, lp: 'S', size: 3, rng: LA.rng.mulberry32(1), wiederholen, mode: { generate: () => ({ key: 'k' + ++n, solution: 1 }), check: (t, a) => ({ ok: a === 1 }) } });
+    let i = 0;
+    while (r.next()) { if (i++ === 0) r.help(); r.submit(1); }
+    return [r.entries.length, r.summary().correct, r.summary().total];
+  };
+  assert.deepStrictEqual([lauf(undefined), lauf(true), lauf(false)], [[4, 2, 3], [4, 2, 3], [3, 2, 3]]);
+});
 test('embed: URL-Parameter', () => {
   const p = LA.embed.parse('?profil=F&modus=blitz&stufe=4&runde=5&embed=1&lock=1&seed=abc');
   assert.deepStrictEqual(p, { profil: 'F', modus: 'blitz', stufe: 4, runde: 5, embed: true, lock: true, seed: 'abc', werkzeug: false, leise: false, beispiel: false, nichtleser: false, klasse: null });

@@ -17,7 +17,7 @@
 
     /** Heller Zweiklang bei richtig (WebAudio, keine Audiodatei). */
     tone() {
-      if (!feedback.soundOn) return;
+      if (!feedback.soundOn || (LA.ansicht && !LA.ansicht.an('ton'))) return;
       try {
         const AC = g.AudioContext || g.webkitAudioContext;
         if (!AC) return;
@@ -48,7 +48,8 @@
       this.speakBtn = LA.speech.button(() => this.textEl.textContent);
       this.row = h('div', { class: 'bubble-row' }, this.textEl, this.speakBtn);
       this.bubble = h('div', { class: 'bubble', role: 'status', 'aria-live': 'polite' }, this.row, this.actions);
-      this.el = h('div', { class: 'coach' }, this.mascot, this.bubble);
+      const figur = !LA.ansicht || LA.ansicht.an('figur');
+      this.el = h('div', { class: 'coach' + (figur ? '' : ' ohne-figur') }, figur ? this.mascot : null, this.bubble);
       this.quiet();
     }
     state(s) { this.mascot.dataset.state = s; }
