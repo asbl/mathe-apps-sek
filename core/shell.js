@@ -125,7 +125,7 @@
       const spk = LA.speech.button(() => (shell.currentText ? shell.currentText() : ''), t('top.speak'));
       spk.classList.add('top-btn');
       right.append(spk);
-      if (!shell.params.werkzeug) right.append(LA.iconBtn('help', t('top.help'), () => shell.onHelp(), 'top-btn help'));
+      if (!shell.params.werkzeug && !(LA.ansicht.still && shell.screen === 'round')) right.append(LA.iconBtn('help', t('top.help'), () => shell.onHelp(), 'top-btn help'));
       const snd = LA.iconBtn(LA.feedback.soundOn ? 'sound-on' : 'sound-off', t(LA.feedback.soundOn ? 'top.sound.on' : 'top.sound.off'), () => {
         LA.feedback.soundOn = LA.profiles.settings.sound = !LA.feedback.soundOn;
         LA.profiles.save();
@@ -378,7 +378,7 @@
       shell.modeMeta = meta;
       shell.mode = mode;
       shell.round = new LA.engine.Round({
-        appId: shell.manifest.id, modeId, mode, level, lp: shell.lp, size: p.runde || meta.size /* feste Rundenlänge einer Übungsform */ || LA.profiles.roundSize(shell.lp), rng: LA.rng.mulberry32(seed), wiederholen: an('wiederholung'),
+        appId: shell.manifest.id, modeId, mode, level, lp: shell.lp, size: p.runde || meta.size /* feste Rundenlänge einer Übungsform */ || LA.profiles.roundSize(shell.lp), rng: LA.rng.mulberry32(seed), wiederholen: an('wiederholung'), einVersuch: LA.ansicht.still,
         competence: ((shell.manifest.competences || []).find(c => (c.modes || []).includes(modeId)) || {}).id,
         onLog: entry => { LA.log.add(s.pdata, entry); shell.save(); LA.scorm.interaction(entry); LA.ext.task(entry, shell); }
       });
@@ -401,7 +401,7 @@
       shell.currentText = () => shell.promptEl.textContent;
 
       const key = modeId + ':' + level;
-      if (((shell.lp === 'F' && an('beispiel')) || shell.params.beispiel) && shell.exampleFn(mode) && !shell.exampleShown[key]) { shell.exampleShown[key] = true; shell.showExample(); }
+      if (((shell.lp === 'F' && an('beispiel')) || (shell.params.beispiel && !LA.ansicht.still)) && shell.exampleFn(mode) && !shell.exampleShown[key]) { shell.exampleShown[key] = true; shell.showExample(); }
       else shell.nextTask();
     },
 
@@ -455,7 +455,7 @@
       shell.progress.setAttribute('aria-label', t('round.progress', { i: Math.min(i + 1, n), n }));
       shell.progress.replaceChildren(...Array.from({ length: n }, (_, k) => {
         const e = r.entries[k];
-        const cls = e ? (LA.log.noHelp(e) ? 'is-ok' : 'is-help') : (k === i ? 'is-now' : '');
+        const cls = e ? (LA.ansicht.still ? 'is-abgegeben' : LA.log.noHelp(e) ? 'is-ok' : 'is-help') : (k === i ? 'is-now' : '');
         return h('span', { class: 'dot ' + cls + (k >= r.size ? ' is-rep' : '') });
       }));
     },
@@ -523,7 +523,18 @@
       if (shell.busy || !shell.round || !shell.round.task) return;
       if (shell.mode.collect) answer = shell.mode.collect(answer, shell.round.task);      // z. B. eingetippte Zahl + Zustand des Materials
       const res = shell.round.submit(answer);
-      if (res) shell.react(res);
+      if (!res) return;
+      if (res.result === 'abgegeben') shell.abgegeben(); else shell.react(res);
+    },
+
+    /** rueckmeldung=aus: Antwort ist gewertet, das Kind sieht sofort die nächste Aufgabe. Auch die App erfährt das Ergebnis
+        nicht (onResult, afterOk, resultText), denn viele zeigen dort den Weg oder schreiben Lernstände fort. */
+    abgegeben() {
+      const runde = shell.round;
+      shell.busy = true;
+      if (shell.inp && shell.inp.lock) shell.inp.lock();
+      shell.drawProgress();
+      setTimeout(() => { if (shell.round === runde && shell.screen === 'round') shell.nextTask(); }, 0);      // erst die Eingabe der App zu Ende laufen lassen
     },
 
     /** Rückmeldung exakt nach L3.7/T6: grün · orange „Schau noch einmal genau hin.“ · Hilfestufe 1 · Hilfestufe 2 (Lösung mit Weg). */
@@ -601,7 +612,7 @@
     finishRound() {
       const r = shell.round, s = shell.session, sum = r.summary(), set = LA.profiles.settings;
       s.pdata.rounds++;
-      s.pdata.stars += sum.stars;
+      if (!LA.ansicht.still) s.pdata.stars += sum.stars;      // die Sterne am Profil verrieten sonst das Testergebnis
       const adv = LA.engine.levelAdvice({ pdata: s.pdata, manifest: shell.manifest, modeId: r.modeId, level: r.level, lp: r.lp, settings: set, locked: s.profile.locked, summary: sum });
       if (adv.upBlocked) s.pdata.upReady[r.modeId] = r.level; else delete s.pdata.upReady[r.modeId];
       shell.save();
@@ -610,12 +621,13 @@
       LA.scorm.roundDone(sum, s.pdata, r.lp, shell.manifest);
       LA.lv.score(sum.pct);
       LA.ext.round(sum, shell);
+      const still = LA.ansicht.still;
 
       const stars = h('div', { class: 'stars', role: 'img', 'aria-label': t('result.stars', { n: sum.stars }) });
       stars.innerHTML = [0, 1, 2].map(i => '<span class="star ' + (i < sum.stars ? 'is-on' : '') + '">' + LA.icon(i < sum.stars ? 'star' : 'star-empty') + '</span>').join('');
       const coach = shell.coach = new LA.feedback.Coach(r.lp);
       const text = !an('sterne') ? t('result.done') : (shell.mode.resultText && shell.mode.resultText(sum, shell.ctx())) || t('result.' + sum.stars);
-      const count = t('result.count', { correct: sum.correct, total: sum.total });
+      const count = still ? t('result.abgegeben') : t('result.count', { correct: sum.correct, total: sum.total });
       shell.currentText = () => text + ' ' + count;
       const advice = h('div', { class: 'advice' });
       const locked = shell.params.lock;
@@ -630,7 +642,7 @@
       }
       const ext = LA.ext.resultActions({ shell, summary: sum, round: r, locked: !!locked });      // Knöpfe aus Erweiterungen (core/ext.js)
       const buttons = h('div', { class: 'result-actions' },
-        LA.symLabel(h('button', { type: 'button', class: 'btn ' + (advice.childNodes.length || ext.primary ? '' : 'btn-primary'), onclick: () => shell.startRound(r.modeId, r.level) }), t('result.again'), 'again'),
+        still ? null : LA.symLabel(h('button', { type: 'button', class: 'btn ' + (advice.childNodes.length || ext.primary ? '' : 'btn-primary'), onclick: () => shell.startRound(r.modeId, r.level) }), t('result.again'), 'again'),
         locked ? null : LA.symLabel(h('button', { type: 'button', class: 'btn', onclick: () => shell.showHome() }), t('result.other'), 'home'),
         ...ext.buttons);
       const node = h('section', { class: 'screen result' },

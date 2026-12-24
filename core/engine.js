@@ -6,7 +6,8 @@
   const LA = g.LA = g.LA || {};
 
   class Round {
-    /** opts: { appId, modeId, mode:{generate,check,variant?,label?}, level, lp, size, rng, now?, competence?, wiederholen? } – wiederholen:false: Aufgaben mit Hilfe kommen nicht noch einmal */
+    /** opts: { appId, modeId, mode:{generate,check,variant?,label?}, level, lp, size, rng, now?, competence?, wiederholen? } – wiederholen:false: Aufgaben mit Hilfe kommen nicht noch einmal;
+        einVersuch:true (Test): jede Antwort schließt die Aufgabe ab, submit meldet nur 'abgegeben', keine Hilfe */
     constructor(opts) {
       Object.assign(this, opts);
       this.now = opts.now || (() => Date.now());
@@ -61,7 +62,7 @@
       return t;
     }
 
-    /** Antwort prüfen. result: 'ok' | 'again' | 'hint1' | 'solution' */
+    /** Antwort prüfen. result: 'ok' | 'again' | 'hint1' | 'solution', im Test immer 'abgegeben' */
     submit(answer) {
       const st = this.st, task = this.task;
       if (!task || st.closed) return null;
@@ -70,9 +71,10 @@
       st.answers.push(this.mode.brief ? this.mode.brief(answer, task) : answer);     // brief: kurze, lesbare Form für das Protokoll
       if (answer && answer.gesture) task.gesture = answer.gesture;
       if (check.obs) for (const o of check.obs) if (!st.obs.includes(o)) st.obs.push(o);        // Beobachtungen auch bei richtiger Antwort (z. B. ZAEHLT)
-      if (check.ok) { this._close(true); return { result: 'ok', check, task }; }
+      if (check.ok) { this._close(true); return { result: this.einVersuch ? 'abgegeben' : 'ok', check, task }; }
       st.fails++;
       st.err.push(check.errorCode || 'SONST');
+      if (this.einVersuch) { this._close(false); return { result: 'abgegeben', check, task }; }
       if (st.fails === 1) return { result: 'again', check, task };
       if (st.fails === 2) { st.hint = Math.max(st.hint, 1); return { result: 'hint1', check, task }; }
       st.hint = 2;
@@ -83,7 +85,7 @@
     /** Hilfe auf Wunsch des Kindes (Knopf ❓): erst Hilfestufe 1, beim zweiten Mal die Lösung mit Weg. */
     help() {
       const st = this.st;
-      if (!this.task || st.closed) return null;
+      if (!this.task || st.closed || this.einVersuch) return null;
       if (st.hint === 0) { st.hint = 1; return { result: 'hint1', task: this.task }; }
       st.hint = 2;
       const task = this.task;                              // _close setzt this.task zurück

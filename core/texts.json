@@ -65,6 +65,7 @@
 
   "result.title": "Runde geschafft",
   "result.done": "Fertig",
+  "result.abgegeben": "Du hast alle Aufgaben bearbeitet.",
   "result.stars": "{n} von 3 Sternen",
   "result.count": "{correct} von {total} Aufgaben ohne Hilfe richtig.",
   "result.3": "Stark! Das kannst du sicher.",

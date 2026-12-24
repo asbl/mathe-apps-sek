@@ -79,6 +79,23 @@ test('Runde ohne Wiederholung: Aufgaben mit Hilfe kommen nicht noch einmal', () 
   };
   assert.deepStrictEqual([lauf(undefined), lauf(true), lauf(false)], [[4, 2, 3], [4, 2, 3], [3, 2, 3]]);
 });
+test('ansicht: rueckmeldung=aus schlägt Ansicht und mit', () => {
+  const A = LA.ansicht, vorher = A.wahl, mit = s => { A.wahl = A.parse(s); return [A.still, ...A.BAUSTEINE.filter(b => A.an(b))]; };
+  assert.deepStrictEqual(mit('?rueckmeldung=aus'), [true, 'punkte', 'auswahl', 'kopf', 'figur']);
+  assert.deepStrictEqual(mit('?ansicht=kern&rueckmeldung=aus&mit=hilfe,lob,sterne'), [true, 'punkte']);
+  assert.deepStrictEqual(mit('?ansicht=kern&rueckmeldung=an'), [false]);
+  A.wahl = vorher;
+});
+test('Runde mit einem Versuch: gewertet, aber ohne Ergebnis, Hilfe und Wiederholung', () => {
+  let n = 0;
+  const r = new LA.engine.Round({ appId: 'x', modeId: 'm', level: 1, lp: 'S', size: 3, rng: LA.rng.mulberry32(1), einVersuch: true, wiederholen: false,
+    mode: { generate: () => ({ key: 'k' + ++n }), check: (t, a) => (a === 1 ? { ok: true } : { ok: false, errorCode: 'X' }) } });
+  const out = [1, 2, 1].map(a => { r.next(); return [r.help(), r.submit(a).result, r.submit(1)]; });
+  assert.deepStrictEqual(out, [[null, 'abgegeben', null], [null, 'abgegeben', null], [null, 'abgegeben', null]]);
+  assert.strictEqual(r.next(), null);
+  assert.deepStrictEqual(r.entries.map(e => [e.ok, e.tries, e.hint, e.err]), [[true, 1, 0, []], [false, 1, 0, ['X']], [true, 1, 0, []]]);
+  assert.deepStrictEqual([r.summary().correct, r.summary().total], [2, 3]);
+});
 test('embed: URL-Parameter', () => {
   const p = LA.embed.parse('?profil=F&modus=blitz&stufe=4&runde=5&embed=1&lock=1&seed=abc');
   assert.deepStrictEqual(p, { profil: 'F', modus: 'blitz', stufe: 4, runde: 5, embed: true, lock: true, seed: 'abc', werkzeug: false, leise: false, beispiel: false, nichtleser: false, klasse: null });

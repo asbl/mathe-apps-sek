@@ -375,6 +375,22 @@ async function run(browser, name, tmp) {
   await page.goto(URL0 + '?ansicht=kern');
   ok(await page.locator('.mode-tile').count() > 0 && !(await page.locator('.mascot, .profiles').count()), 'kern ohne Übung im Link: Übungsauswahl, ohne Profilwahl');
 
+  section('Test: rueckmeldung=aus');
+  for (const a of ['voll', 'kern']) {
+    await page.goto(URL0 + LINK.replace('runde=2', 'runde=3').replace('profil=S', 'profil=F') + '&embed=1&beispiel=1&rueckmeldung=aus&ansicht=' + a);
+    await page.evaluate(() => { window.gemeldet = []; window.sterne = LA.shell.session.pdata.stars; LA.ext.register({ name: 'probe', round: s => gemeldet.push([s.correct, s.total]), task: e => gemeldet.push(e.ok) }); });
+    eq([await page.locator('.stage.is-example').count(), await page.locator('.top .help').count()], [0, 0], a + ': kein Beispiel, kein Hilfeknopf');
+    for (const richtig of [true, false, true]) {
+      const x = await task(page);
+      await type(page, richtig ? x.solution : wrongFor(x.solution));
+      await page.waitForFunction(k => LA.shell.screen === 'result' || (LA.shell.task.key !== k && !LA.shell.busy), x.key);
+      eq(await page.locator('.fb-ok, .fb-again, .has-hint, .has-solution, .dot.is-ok, .dot.is-help, .bubble:visible').count(), 0, a + ': nach ' + (richtig ? 'richtiger' : 'falscher') + ' Antwort kein Hinweis auf das Ergebnis');
+      if (full && a === 'kern' && !richtig) await shotAll(page, 'test_ohne_rueckmeldung');
+    }
+    eq([await page.locator('.result-card').innerText().then(x => x.replace(/\s+/g, ' ').trim().replace(' Andere Übung', '')), await page.locator('.stars').count()], ['Fertig Du hast alle Aufgaben bearbeitet.', 0], a + ': Schluss ohne Ergebnis');
+    eq([await page.evaluate(() => gemeldet), await page.evaluate(() => [LA.embed.lastMessage.correct, LA.embed.lastMessage.total]), await page.evaluate(() => LA.shell.session.pdata.stars === sterne)], [[true, false, true, [2, 3]], [2, 3], true], a + ': Ergebnis geht vollständig an die Plattform');
+  }
+
   section('Gast wählt die Stufe');
   { const gctx = await newContext(browser), page = await newPage(gctx);     // eigenes Fenster: die Abschnitte danach nutzen das bisherige weiter
   const lpNow = () => page.evaluate(() => [LA.shell.lp, document.body.dataset.lp]);

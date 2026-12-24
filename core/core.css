@@ -153,6 +153,7 @@ body.no-speech .speak{ display:none; }
 .dot.is-rep{ border-radius:.15rem; }
 .dot.is-now{ width:1.1rem; height:1.1rem; border-color:var(--accent-d); border-width:.2rem; }
 .dot.is-ok{ background:var(--ok); border-color:var(--ok-ink); }
+.dot.is-abgegeben{ background:var(--accent-d); border-color:var(--accent-d); }      /* Test: bearbeitet, ohne Richtig oder Falsch */
 .dot.is-help{ background:linear-gradient(90deg, var(--hint) 50%, #fff 50%); border-color:var(--hint-ink); }
 .work{ grid-area:w; display:flex; flex-direction:column; gap:.5rem; min-height:0; padding:.9rem 1.1rem .5rem; border-radius:1.1rem; background:var(--card); box-shadow:0 .1rem .5rem rgba(47,52,55,.08); }
 .prompt-row{ display:flex; align-items:flex-start; gap:.4rem; }
