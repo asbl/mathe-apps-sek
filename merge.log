@@ -1,0 +1,21 @@
+grundschul-engine/main 83721bf → f79fc7a, 9 Dateien:
+c6fe60b Kern: Test für die Einzahl-Regel in LA.t
+ea41d0d Einzahl nach 1 und flachere Zifferntasten bei niedrigem Querformat
+5a184f4 Karten ohne einseitige Balken
+09b42bd e2e_lib: vor der Layout-Messung auf document.fonts.ready warten (font-display:swap – sonst misst man in der CI mit Fallback-Font und falschen Texthoehen)
+98134fa CODEOWNERS: @asbl überall, @Bingenberger für core/ und build.py
+930468c E2E: Vorschaubild-Test akzeptiert Kürzel-Platzhalter ohne Bild; SCORM-Restore nach Reload robust abwarten (CI-Flake)
+Performing three-way merge...
+Applied patch to '.github/CODEOWNERS' cleanly.
+Applied patch to 'apps/z0_demo/app.css' cleanly.
+Applied patch to 'core/base.js' cleanly.
+Applied patch to 'core/core.css' with conflicts.
+Applied patch to 'core/index_template.html' cleanly.
+Applied patch to 'tests/core.test.js' with conflicts.
+Applied patch to 'tests/e2e_index.js' cleanly.
+Applied patch to 'tests/e2e_lib.js' cleanly.
+Applied patch to 'tests/e2e_z0_demo.js' cleanly.
+U core/core.css
+U tests/core.test.js
+
+Konflikte – Konfliktmarken in den genannten Dateien auflösen, dann committen.

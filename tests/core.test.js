@@ -405,6 +405,7 @@ test('Q9 Taschenrechner: Rechnen und Anzeige', () => {
   assert.deepStrictEqual([C.show(45000), C.show(3.5), C.show(null), C.show(-15)], ['45\u202F000', '3,5', 'Fehler', '−15']);
 });
 
+<<<<<<< ours
 test('ext: Haken, Ergebnisknöpfe zusammengeführt, Fehler hält nicht an', () => {
   const calls = [], err = console.error;
   console.error = () => calls.push('fehler');
@@ -419,6 +420,8 @@ test('ext: Haken, Ergebnisknöpfe zusammengeführt, Fehler hält nicht an', () =
   } finally { console.error = err; }
 });
 
+=======
+>>>>>>> theirs
 test('einzahl: „1 Kugeln“ wird „1 Kugel“, das Verb passt sich an', () => {
   const f = LA.einzahl;
   assert.strictEqual(f('1 Kugeln'), '1 Kugel');
